@@ -1,4 +1,4 @@
-# Sacred Oath — The Fallen Fortress | Expanded combat route (v0.14.4)
+# Sacred Oath — The Fallen Fortress | Mobile controls (v0.14.5)
 
 An original 32-bit-inspired side-scrolling action prototype, not the final high-end Sacred Oath game.
 The playable knight is a fictional French secular crusader with an aged-white and crimson shield.
@@ -489,3 +489,44 @@ all previous active regression suites). The boss duel uses real keyboard
 actions, starting at the boss checkpoint. It is a scripted verification,
 not an assessment of human difficulty. Manual playtesting and difficulty
 tuning remain necessary; this is a prototype, not a finished campaign.
+
+## v0.14.5 — Mobile touch controls
+
+The complete title/presentation flow now detects mobile and touchscreen
+devices and displays a translucent bronze/ivory virtual controller during
+gameplay. Use a landscape screen. The fixed 640 x 360 presentation retains
+its original framing, with fractional scaling on touch devices to reduce
+letterboxing. Menus use the engine's touch-to-mouse handling.
+
+| Touch control | Action |
+| --- | --- |
+| Left directional pad, left/right | Run and turn |
+| Pad, up or down + Slash | Rising or downward slash |
+| Slash | Light attack; tap to chain |
+| Heavy | Heavy strike |
+| Jump | Jump (hold for full height) |
+| Guard | Hold shield; tap just before impact for parry |
+| Dodge | Evade |
+| Bash | Shield bash |
+| Charge | Hold until the ring fills, then release |
+| Finish | Use when a nearby staggered enemy is eligible |
+| Pause (top center) | Pause/resume through the menu |
+
+The touch pad supports simultaneous directional modifiers; additional
+fingers independently operate combat buttons. Each finger retains
+ownership until released, and multiple fingers holding the same button
+do not release it early. Pause, focus loss, cancelled touch, checkpoint
+retry, death, victory and scene transitions clear held input. The desktop
+keyboard and gamepad bindings remain in place. Settings > Touch Controls
+cycles AUTO (touch device detection), ON (force overlay), and OFF
+(keyboard/controller play); the preference is saved locally.
+The standalone combat test scenes remain keyboard/controller sandboxes;
+mobile controls are in the main presentation flow (F5).
+
+Verification: `godot --headless --path . --script res://tests/mobile_smoke.gd`
+injects multiple indexed screen-touch/drag events into the real scene,
+validates movement, jump, aerial slash, guard, charged attack, inputs,
+pause, reset and focus-loss behavior. This is source-level mobile input
+support, not an exported Android APK or iOS IPA. Physical devices,
+notch/safe-area variations, performance and platform export/signing
+still need actual device testing.

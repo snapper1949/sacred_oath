@@ -1,4 +1,4 @@
-Sacred Oath v0.14.4 — Godot 4.8 headless regression
+Sacred Oath v0.14.5 — Godot 4.8 headless regression
 
 === advanced_smoke ===
 Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
@@ -30,7 +30,9 @@ Sacred Oath ADVANCED TEST: PASS
 === boss_duel_smoke ===
 Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
 
-DUEL HP 5 boss 0 heavy 8 dodge 8 parry 3
+Hero HP 4 boss HP 28 action  state hurt
+Hero HP 3 boss HP 25 action heavy state hurt
+DUEL HP 3 boss 0 heavy 7 dodge 3 parry 4
 PASS actual input defeats commander
 PASS duel used dodge, parry and heavy strikes
 Sacred Oath BOSS DUEL TEST: PASS
@@ -159,6 +161,44 @@ PASS commander falls after final damaging strike
 PASS defeat commander then reach exit
 PASS victory replay resets whole level
 Sacred Oath EXPANDED LEVEL TEST: PASS
+
+=== mobile_smoke ===
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS touch overlay hidden on title and menus
+PASS touch overlay replaces keyboard help and overlapping context prompt
+PASS fractional mobile viewport scaling
+PASS touch direction moves actual knight
+PASS independent movement and jump touches
+PASS three-finger jump, movement and air slash
+PASS releasing combat touches does not release movement
+PASS sliding d-pad reverses movement and selects rising attack
+PASS pad dead zone releases directional actions
+PASS down direction supports downward strike
+PASS touch guard raises shield and holds
+PASS two fingers on one button retain guard until final release
+PASS guard releases naturally
+PASS hold charge reaches actual attack threshold
+PASS releasing charge triggers charged strike
+PASS mapped touch action heavy
+PASS release heavy
+PASS mapped touch action shield_bash
+PASS release shield_bash
+PASS mapped touch action dodge
+PASS release dodge
+PASS mapped touch action finisher
+PASS release finisher
+PASS touch pause clears all held actions
+PASS resume restores controls without stale fingers
+PASS cancelled touch releases action
+PASS focus loss clears touch input
+PASS turning off touch restores desktop HUD and clears actions
+PASS keyboard action still moves with touch overlay disabled
+PASS death menu clears touch state
+PASS retry restores fresh touch control
+PASS external checkpoint reset clears old hero's touches
+PASS return to title hides overlay
+Sacred Oath MOBILE TEST: PASS
 
 === polish_smoke ===
 Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org

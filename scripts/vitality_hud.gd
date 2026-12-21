@@ -1,5 +1,6 @@
 extends Control
 var level:Node
+var touch_active=false
 var gold=Color("#c3a16c")
 var ivory=Color("#f3dcba")
 func _ready():
@@ -33,6 +34,7 @@ func _draw():
 	draw_string(f,Vector2(190,24),"FOES %d/%d   SECTOR %d/%d" %[level.TOTAL_DEFENDERS-alive,level.TOTAL_DEFENDERS,level.area_index+1,level.STAGE_NAMES.size()],HORIZONTAL_ALIGNMENT_LEFT,-1,7,gold)
 
 	# Contextual prompt only when the action can be used.
+	if touch_active:return
 	if player.state=="charge":
 		var ratio=clampf(player.state_time/player.CHARGE_THRESHOLD,0,1)
 		draw_rect(Rect2(131,8,47,14),Color("#201b20e6"))

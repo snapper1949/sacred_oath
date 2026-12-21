@@ -21,6 +21,8 @@ func clear_sector(scene,i:int):
 			place(scene.player,e.position-Vector2(20,0))
 			scene.player.facing=1
 			scene._attack("heavy",50,45)
+	await process_frame
+	await process_frame
 	await ticks(5)
 func run():
 	var scene=load("res://level.tscn").instantiate()
@@ -67,6 +69,7 @@ func run():
 		await clear_sector(scene,i)
 		check(scene.gate_open[i],"sector "+str(i+1)+" gate opens")
 		place(p,scene.CHECKPOINTS[i+1])
+		await process_frame
 		await ticks(6)
 		check(scene.checkpoint==i+1,"checkpoint "+str(i+2)+" activates")
 	var boss=scene.enemies.back()

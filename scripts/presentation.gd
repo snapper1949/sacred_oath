@@ -2,6 +2,7 @@ extends Control
 # Front-end flow owns pause, settings, intro, and result screens. The combat
 # level remains a separate scene and uses its original 320x180 logical canvas.
 const LEVEL=preload("res://level.tscn")
+const TouchControls=preload("res://scripts/touch_controls.gd")
 const Embers=preload("res://scripts/title_embers.gd")
 const ROOT="res://assets/presentation/"
 const GOLD=Color("#e9c78e")
@@ -18,6 +19,10 @@ var previous_screen="title"
 var music=1.0
 var effects=1.0
 var reduced_motion=false
+# 0: auto (phone/tablet or touchscreen), 1: always, 2: off.
+var touch_mode=0
+var touch_controls:Control
+var touch_layer:CanvasLayer
 var menu_music:AudioStreamPlayer
 var intro_time=0.0
 var intro_index=0
@@ -38,6 +43,12 @@ func _ready():
 	ui_layer=CanvasLayer.new()
 	ui_layer.layer=20
 	add_child(ui_layer)
+	touch_layer=CanvasLayer.new()
+	touch_layer.layer=15
+	add_child(touch_layer)
+	touch_controls=TouchControls.new()
+	touch_controls.pause_requested.connect(pause_game)
+	touch_layer.add_child(touch_controls)
 	_setup_pause_input()
 	_create_music()
 	show_title()
@@ -58,12 +69,14 @@ func _load_settings():
 		music=clampf(float(c.get_value("audio","music",1.0)),0,1)
 		effects=clampf(float(c.get_value("audio","effects",1.0)),0,1)
 		reduced_motion=bool(c.get_value("accessibility","reduced_motion",false))
+		touch_mode=clampi(int(c.get_value("controls","touch_mode",0)),0,2)
 func _save_settings():
 	if DisplayServer.get_name()=="headless":return
 	var c=ConfigFile.new()
 	c.set_value("audio","music",music)
 	c.set_value("audio","effects",effects)
 	c.set_value("accessibility","reduced_motion",reduced_motion)
+	c.set_value("controls","touch_mode",touch_mode)
 	c.save(SETTINGS_FILE)
 func _db(value:float)->float:
 	return linear_to_db(maxf(0.0001,value))
@@ -79,7 +92,27 @@ func set_motion(value:bool):
 	reduced_motion=value
 	_apply_settings()
 	_save_settings()
+func _touch_device()->bool:
+	return OS.has_feature("mobile") or DisplayServer.is_touchscreen_available()
+func _touch_active()->bool:
+	return touch_mode==1 or (touch_mode==0 and _touch_device())
+func set_touch_mode(mode:int):
+	touch_mode=clampi(mode,0,2)
+	_sync_touch()
+	_save_settings()
+func _sync_touch():
+	if not is_instance_valid(touch_controls):return
+	var active=screen=="playing" and _touch_active() and is_instance_valid(level)
+	touch_controls.level=level
+	touch_controls.set_enabled(active)
+	if is_instance_valid(level):
+		level.help.visible=not _touch_active()
+		level.vitality_hud.touch_active=_touch_active()
+	# On mobile, fractional viewport scaling uses the available screen
+	# rather than losing space to large integer-scale letterbox borders.
+	get_tree().root.content_scale_stretch=Window.CONTENT_SCALE_STRETCH_FRACTIONAL if _touch_device() or _touch_active() else Window.CONTENT_SCALE_STRETCH_INTEGER
 func _apply_settings():
+	_sync_touch()
 	if is_instance_valid(menu_music):menu_music.volume_db=-14.0+_db(music)
 	if is_instance_valid(title_embers):title_embers.motion=not reduced_motion
 	if is_instance_valid(level):
@@ -176,6 +209,8 @@ func _focus(buttons:Array[Button]):
 		buttons[i].focus_neighbor_bottom=buttons[i].get_path_to(buttons[(i+1)%buttons.size()])
 	buttons[0].grab_focus()
 func show_title():
+	screen="title"
+	_sync_touch()
 	get_tree().paused=false
 	if is_instance_valid(level):
 		level.audio.clear_cues()
@@ -197,6 +232,7 @@ func show_title():
 	_start_menu_music()
 func start_intro():
 	screen="intro"
+	_sync_touch()
 	intro_time=0
 	intro_index=-1
 	_canvas(Vector2(640,360))
@@ -220,6 +256,7 @@ func _advance_panel(index:int):
 func start_game():
 	if in_transition:return
 	in_transition=true
+	touch_controls.release_all()
 	get_tree().paused=false
 	screen="playing"
 	_canvas(Vector2(320,180))
@@ -256,6 +293,7 @@ func _panel(title:String,subtitle:String="")->Control:
 func pause_game():
 	if screen!="playing":return
 	screen="pause"
+	_sync_touch()
 	get_tree().paused=true
 	var panel=_panel("PAUSED","THE FALLEN FORTRESS")
 	var labels=["RESUME","SETTINGS","RETRY CHECKPOINT","MAIN MENU"]
@@ -267,8 +305,10 @@ func resume_game():
 	screen="playing"
 	_clear_ui()
 	get_tree().paused=false
+	_sync_touch()
 func retry_checkpoint():
 	if not is_instance_valid(level):return
+	touch_controls.release_all()
 	level.reset()
 	death_time=0
 	_apply_settings()
@@ -276,6 +316,7 @@ func retry_checkpoint():
 func show_settings():
 	previous_screen=screen
 	screen="settings"
+	_sync_touch()
 	var panel=_panel("SETTINGS")
 	var wide=logical.x>400
 	var row=34 if wide else 21
@@ -286,8 +327,13 @@ func show_settings():
 	motion_button.pressed.connect(func():
 		set_motion(not reduced_motion)
 		motion_button.text="CAMERA SHAKE: "+("OFF" if reduced_motion else "ON"))
-	var lines="A/D move • Space jump • J/K attack • L guard\nShift dodge • U bash • Hold Q charge\nW/S+J direction • E finisher • Esc pause" if wide else "A/D move • SPACE jump • J/K attack • L guard\nSHIFT dodge • U bash • Q charge\nW/S+J direction • E finisher"
-	_label(lines,Vector2(8,y+row*3),Vector2(panel.size.x-16,54 if wide else 26),11 if wide else 7,panel)
+	var touch_button=_button("TOUCH CONTROLS: "+["AUTO","ON","OFF"][touch_mode],Vector2(12,y+row*3),Vector2(panel.size.x-24,row-3),12 if wide else 8,func():pass,panel)
+	touch_button.pressed.connect(func():
+		set_touch_mode((touch_mode+1)%3)
+		touch_button.text="TOUCH CONTROLS: "+["AUTO","ON","OFF"][touch_mode])
+	if wide:
+		var lines="A/D move • SPACE jump • J/K attack • L guard\nSHIFT dodge • U bash • Q charge • E finisher"
+		_label(lines,Vector2(8,y+row*4),Vector2(panel.size.x-16,30),9,panel)
 	var back=_button("BACK",Vector2(40,panel.size.y-(34 if wide else 20)),Vector2(panel.size.x-80,24 if wide else 16),13 if wide else 9,back_settings,panel)
 	var first=panel.get_children().filter(func(node):return node is HSlider)
 	if not first.is_empty():first[0].grab_focus()
@@ -315,6 +361,7 @@ func back_settings():
 	else:show_title()
 func show_result(won:bool):
 	screen="victory" if won else "death"
+	_sync_touch()
 	get_tree().paused=true
 	var panel=_panel("FORTRESS CLEARED" if won else "FALLEN","THE FALLEN FORTRESS")
 	if won:

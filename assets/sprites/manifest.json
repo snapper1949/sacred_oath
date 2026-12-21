@@ -1,0 +1,144 @@
+{
+  "cell": [
+    96,
+    80
+  ],
+  "origin": [
+    48,
+    68
+  ],
+  "animations": {
+    "idle": {
+      "file": "idle.png",
+      "count": 12,
+      "fps": 8,
+      "loop": true
+    },
+    "run": {
+      "file": "run.png",
+      "count": 8,
+      "fps": 12,
+      "loop": true
+    },
+    "jump": {
+      "file": "jump.png",
+      "count": 6,
+      "fps": 12,
+      "loop": false
+    },
+    "air_attack": {
+      "file": "air_attack.png",
+      "count": 8,
+      "fps": 20,
+      "loop": false
+    },
+    "light1": {
+      "file": "light1.png",
+      "count": 8,
+      "fps": 20,
+      "loop": false
+    },
+    "light2": {
+      "file": "light2.png",
+      "count": 6,
+      "fps": 20,
+      "loop": false
+    },
+    "light3": {
+      "file": "light3.png",
+      "count": 6,
+      "fps": 17.142857,
+      "loop": false
+    },
+    "heavy": {
+      "file": "heavy.png",
+      "count": 8,
+      "fps": 10.666667,
+      "loop": false
+    },
+    "block": {
+      "file": "block.png",
+      "count": 6,
+      "fps": 18,
+      "loop": false
+    },
+    "parry": {
+      "file": "parry.png",
+      "count": 6,
+      "fps": 20,
+      "loop": false
+    },
+    "counter": {
+      "file": "counter.png",
+      "count": 6,
+      "fps": 20,
+      "loop": false
+    },
+    "guard_break": {
+      "file": "guard_break.png",
+      "count": 6,
+      "fps": 8,
+      "loop": false
+    },
+    "hurt": {
+      "file": "hurt.png",
+      "count": 4,
+      "fps": 16,
+      "loop": false
+    },
+    "death": {
+      "file": "death.png",
+      "count": 8,
+      "fps": 12,
+      "loop": false
+    },
+    "bash": {
+      "file": "bash.png",
+      "count": 4,
+      "fps": 10,
+      "loop": false
+    },
+    "dodge": {
+      "file": "dodge.png",
+      "count": 4,
+      "fps": 12.5,
+      "loop": false
+    },
+    "uppercut": {
+      "file": "uppercut.png",
+      "count": 4,
+      "fps": 10,
+      "loop": false
+    },
+    "plunge": {
+      "file": "plunge.png",
+      "count": 4,
+      "fps": 8.333333,
+      "loop": false
+    },
+    "charge_hold": {
+      "file": "charge_hold.png",
+      "count": 4,
+      "fps": 6.15,
+      "loop": false
+    },
+    "charged_release": {
+      "file": "charged_release.png",
+      "count": 4,
+      "fps": 5.55,
+      "loop": false
+    },
+    "finishing_cut": {
+      "file": "finishing_cut.png",
+      "count": 4,
+      "fps": 7.69,
+      "loop": false
+    },
+    "landing": {
+      "file": "landing.png",
+      "count": 4,
+      "fps": 20,
+      "loop": false
+    }
+  }
+}

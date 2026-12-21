@@ -1,0 +1,284 @@
+Sacred Oath v0.14.4 — Godot 4.8 headless regression
+
+=== advanced_smoke ===
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS combo reaches hit 2
+PASS combo reaches hit 3
+PASS combo reaches hit 4
+PASS combo reaches hit 5
+PASS five hits emitted once in order
+PASS dodge spends stamina and moves
+PASS dodge active frames avoid damage
+PASS dodge returns to idle
+PASS low stamina prevents dodge
+PASS charge holds past threshold
+PASS charged attack releases and spends stamina
+PASS charged strike emitted
+PASS up plus attack selects rising slash
+PASS air down plus attack selects plunge
+PASS plunge accelerates downward
+PASS bash opens shield guard
+PASS bash applies directional knockback
+PASS finisher defeats staggered weak target
+PASS finisher unavailable without qualifying target
+PASS combo finisher causes knockdown
+PASS commander resists knockdown
+PASS knockback respects platform bounds
+Sacred Oath ADVANCED TEST: PASS
+
+=== boss_duel_smoke ===
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+DUEL HP 5 boss 0 heavy 8 dodge 8 parry 3
+PASS actual input defeats commander
+PASS duel used dodge, parry and heavy strikes
+Sacred Oath BOSS DUEL TEST: PASS
+
+=== combat_intensity_smoke ===
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS expanded level uses aggressive pursuit and quicker windup
+PASS swordsman actively pursues at extended detection distance
+PASS light creates directional enemy recoil
+PASS enemy displacement and authored hurt pose
+PASS shield deflection recoils both fighters
+PASS hero light damage knocks back and animates hurt
+PASS heavy damage is stronger and longer
+PASS confirmed shield block uses recoil pose and body impulse
+PASS commander has highest HP and resists contextual finishers
+PASS half vitality activates aggressive boss phase and power telegraph
+PASS power swing resists light interruption
+PASS heavy cuts interrupt telegraphed power attack
+PASS boss poise prevents repeated heavy attacks from stun-locking
+PASS enraged boss winds up faster
+PASS commander power strike inflicts two vitality and recoil
+PASS commander resists knockdown and large recoil
+Sacred Oath INTENSITY TEST: PASS
+
+=== enemy_smoke ===
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS five encounters / three types
+PASS all enemy atlases registered
+PASS all enemy idle frames loop with fixed roots and combat clips switch correctly
+PASS swordsman pursues
+PASS shield guards frontal light attack
+PASS heavy staggers shield bearer
+PASS stagger exposes shield
+PASS telegraphed swordsman attack deals damage
+PASS archer shoots
+PASS projectile collision deals damage
+PASS shield blocks arrow and consumes stamina
+PASS defeat all five and reach exit
+PASS reset respawns enemies and removes projectiles
+Sacred Oath ENEMY TEST: PASS
+
+=== feedback_smoke ===
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS 22 SFX assigned and bounded 12 voice pool
+PASS every sound cue has playable PCM data
+PASS music stems synchronized lengths and ambient loop configured
+PASS sound enabled by default
+PASS mute controls music and effects buses
+PASS running emits footstep
+PASS successful hit triggers local hitstop and impact sound
+PASS successful hit creates particles and shake
+PASS hitstop freezes local state only
+PASS hitstop automatically releases
+PASS guarded attack distinct shield sound
+PASS heavy impact distinct cue and stronger freeze
+PASS parry emits distinct cue
+PASS reduced motion disables camera shake
+PASS commander proximity fades in intensity layer
+PASS intensity layer fades back out
+PASS retry clears transient effects
+Sacred Oath FEEDBACK TEST: PASS
+
+=== guard_smoke ===
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS guard begins with raise pose
+PASS holding block never plays recoil poses
+PASS guard root remains fixed
+PASS real block displays impact frame
+PASS impact recovers through recoil recovery
+PASS impact returns to held guard
+PASS release reverses raise without recoil
+PASS release returns to idle
+PASS perfect parry begins on contact pose and mirrors
+PASS held guard after parry skips raise and does not reset parry window
+PASS continuously held guard does not repeat perfect parry
+PASS fresh re-press during release opens new parry
+PASS release animation does not delay attack
+PASS guard begins with raise pose
+PASS holding block never plays recoil poses
+PASS guard root remains fixed
+PASS real block displays impact frame
+PASS impact recovers through recoil recovery
+PASS impact returns to held guard
+PASS release reverses raise without recoil
+PASS release returns to idle
+PASS perfect parry begins on contact pose and mirrors
+PASS held guard after parry skips raise and does not reset parry window
+PASS continuously held guard does not repeat perfect parry
+PASS fresh re-press during release opens new parry
+PASS release animation does not delay attack
+Sacred Oath GUARD TEST: PASS
+
+=== level_smoke ===
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS route is exactly triple original width
+PASS 25 defenders across eight sectors
+PASS eight checkpoints and seven encounter gates
+PASS continuous ground, no traversal gaps
+PASS only six archer ledges, each correctly positioned
+PASS parallax textures loaded
+PASS locked encounter gate physically stops hero
+PASS all defenders open first gate
+PASS checkpoint one restores vitality
+PASS differential parallax across expanded level
+PASS retry retains cleared sector and restores combat
+PASS sector 2 gate opens
+PASS checkpoint 3 activates
+PASS sector 3 gate opens
+PASS checkpoint 4 activates
+PASS sector 4 gate opens
+PASS checkpoint 5 activates
+PASS sector 5 gate opens
+PASS checkpoint 6 activates
+PASS sector 6 gate opens
+PASS checkpoint 7 activates
+PASS sector 7 gate opens
+PASS checkpoint 8 activates
+PASS boss is toughest, with 28 HP and original sprite
+PASS living commander blocks victory
+PASS commander falls after final damaging strike
+PASS defeat commander then reach exit
+PASS victory replay resets whole level
+Sacred Oath EXPANDED LEVEL TEST: PASS
+
+=== polish_smoke ===
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS light1 contact frame synchronized
+PASS light2 contact frame synchronized
+PASS light3 contact frame synchronized
+PASS heavy contact frame synchronized
+PASS air_attack contact frame synchronized
+PASS counter contact frame synchronized
+PASS light4 contact frame synchronized
+PASS light5 contact frame synchronized
+PASS uppercut contact frame synchronized
+PASS plunge contact frame synchronized
+PASS bash contact frame synchronized
+PASS charged contact frame synchronized
+PASS finisher contact frame synchronized
+PASS early combo input retained
+PASS actual damage signal uses contact frame
+PASS late recovery input buffers dodge
+PASS dodge leaves short-lived sprite echoes
+PASS echoes expire
+PASS landing recovery scales with descent
+PASS idle returns to original texture and origin
+PASS knockdown visits recoil kneel prone and recovery
+PASS knockdown recovers
+PASS retry clears echoes
+Sacred Oath POLISH TEST: PASS
+
+=== presentation_smoke ===
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS title starts in 640x360 presentation canvas
+PASS new game initially focused
+PASS title has looping theme
+PASS title opens settings
+PASS settings change volume and motion
+PASS back to title applies reduced motion
+PASS new game starts chapel intro
+PASS second cinematic panel and caption
+PASS skip intro starts high-density gameplay with original framing
+PASS new health and guard HUD installed
+PASS settings transferred to gameplay
+PASS pause freezes gameplay and shows menu
+PASS settings accessible during pause
+PASS settings back returns to pause
+PASS resume unfreezes gameplay movement
+PASS death displays retry menu
+PASS retry respects checkpoint
+PASS victory displays replay
+PASS replay restarts full level
+PASS return to title safely releases paused level
+PASS intro automatically completes
+Sacred Oath PRESENTATION TEST: PASS
+
+=== props_smoke ===
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS only 22 non-solid barrels populated
+PASS strike facing away misses barrel
+PASS finisher ignores barrel
+PASS out-of-height swing misses
+PASS actual light input cracks barrel
+PASS heavy destroys barrel with impact debris
+PASS barrels do not affect defender count or gates
+PASS cleared-sector destruction persists
+PASS current sector restores barrels
+PASS new run restores all barrels
+Sacred Oath BARRELS TEST: PASS
+
+=== smoke ===
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS all sprite atlases loaded
+PASS refined idle frame count
+PASS idle loops twice without root drift
+PASS left-facing idle remains planted
+PASS movement
+PASS jump ascent
+PASS aerial attack
+PASS landing
+PASS light attack hit
+PASS combo chaining
+PASS heavy attack breaks enemy guard
+PASS perfect parry
+PASS counter window
+PASS counterattack
+PASS normal block and stamina
+PASS heavy breaks player guard
+PASS damage
+PASS invulnerability
+PASS defeat
+PASS restart
+Sacred Oath SMOKE TEST: PASS
+
+=== traversal_smoke ===
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS 14 floor traps, no other hazard types or boss arena traps
+PASS trap gives visual warning before damage
+PASS trap bypasses guard, deals one point
+PASS single activation cannot hit twice
+PASS trap recovers
+PASS moving through during telegraph avoids trap
+PASS real jump reaches archer ledge from below
+PASS retry resets trap telegraphs
+Sacred Oath TRAPS TEST: PASS
+
+=== visual_smoke ===
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PASS 640x360 presentation preserves 320x180 world framing
+PASS all twenty-two hero HD atlas clips preserve frames and world scale
+PASS all enemy classes use 2x source artwork with original world scale
+PASS high-density background and foreground art
+PASS background and HUD canvas scales match camera
+PASS heavy slash has larger thicker longer ribbon
+PASS slash effect mirrors and distinguishes combo and air direction
+PASS slash geometry mirrors around hero
+PASS stronger heavy impact spark count
+PASS slash trails and sparks expire
+PASS checkpoint retry preserves high density settings
+Sacred Oath VISUAL TEST: PASS

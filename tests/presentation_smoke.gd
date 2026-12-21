@@ -1,0 +1,75 @@
+extends SceneTree
+var failures=0
+func _initialize():call_deferred("run")
+func ticks(n:int):
+	for i in n:await physics_frame
+func check(ok:bool,label:String):
+	if ok:print("PASS ",label)
+	else:
+		push_error("FAIL "+label)
+		failures+=1
+func run():
+	var app=load("res://presentation.tscn").instantiate()
+	root.add_child(app)
+	await ticks(4)
+	check(app.screen=="title" and app.title_buttons.size()==3 and root.content_scale_size==Vector2i(640,360),"title starts in 640x360 presentation canvas")
+	check(app.title_buttons[0].has_focus() and app.title_buttons[0].text=="NEW GAME","new game initially focused")
+	check(app.menu_music.stream.loop_end>0,"title has looping theme")
+	app.title_buttons[1].pressed.emit()
+	await ticks(2)
+	check(app.screen=="settings" and app.previous_screen=="title","title opens settings")
+	app.set_music(0.5)
+	app.set_effects(0.6)
+	app.set_motion(true)
+	check(app.music==0.5 and app.effects==0.6 and app.reduced_motion and app.menu_music.volume_db<-18,"settings change volume and motion")
+	app.back_settings()
+	check(app.screen=="title" and app.title_embers.motion==false,"back to title applies reduced motion")
+	app.title_buttons[0].pressed.emit()
+	check(app.screen=="intro" and app.intro_plate.texture!=null and app.intro_index==0,"new game starts chapel intro")
+	app._process(4.6)
+	check(app.intro_index==1 and app.intro_caption.text.contains("fortress"),"second cinematic panel and caption")
+	app.start_game()
+	await ticks(4)
+	check(app.screen=="playing" and app.level.enemies.size()==25 and root.content_scale_size==Vector2i(640,360) and app.level.camera.zoom==Vector2(2,2) and app.level.player.sprite.scale==Vector2(0.5,0.5),"skip intro starts high-density gameplay with original framing")
+	check(app.level.vitality_hud!=null and not app.level.hud.visible,"new health and guard HUD installed")
+	check(app.level.reduced_motion and AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Sacred Oath Music"))<-16,"settings transferred to gameplay")
+	for e in app.level.enemies:e.set_process(false)
+	var p=app.level.player
+	var before:float=p.state_time
+	app.pause_game()
+	await ticks(10)
+	check(app.screen=="pause" and paused and is_equal_approx(before,p.state_time),"pause freezes gameplay and shows menu")
+	app.show_settings()
+	check(app.screen=="settings" and app.previous_screen=="pause" and paused,"settings accessible during pause")
+	app.set_motion(false)
+	app.back_settings()
+	check(app.screen=="pause" and paused and app.level.reduced_motion==false,"settings back returns to pause")
+	app.resume_game()
+	var x:float=p.position.x
+	Input.action_press("move_right")
+	await ticks(12)
+	Input.action_release("move_right")
+	check(app.screen=="playing" and not paused and p.position.x>x+5,"resume unfreezes gameplay movement")
+	app.level.checkpoint=1
+	app.level.player.hp=0
+	app._process(0.6)
+	check(app.screen=="death" and paused,"death displays retry menu")
+	app.retry_checkpoint()
+	await ticks(3)
+	check(app.screen=="playing" and app.level.player.hp==5 and app.level.checkpoint==1 and not paused,"retry respects checkpoint")
+	app.level.finished=true
+	app._process(0.016)
+	check(app.screen=="victory" and paused and app.overlay_buttons[0].text=="REPLAY LEVEL","victory displays replay")
+	app.overlay_buttons[0].pressed.emit()
+	await ticks(3)
+	check(app.screen=="playing" and app.level.checkpoint==0 and not paused,"replay restarts full level")
+	app.pause_game()
+	app.show_title()
+	await ticks(3)
+	check(app.screen=="title" and app.level==null and not paused and root.content_scale_size==Vector2i(640,360),"return to title safely releases paused level")
+	app.start_intro()
+	app._process(9.1)
+	await ticks(3)
+	check(app.screen=="playing","intro automatically completes")
+	print("Sacred Oath PRESENTATION TEST: ","PASS" if failures==0 else "FAIL "+str(failures))
+	quit(0 if failures==0 else 1)

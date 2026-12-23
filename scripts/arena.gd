@@ -146,7 +146,7 @@ func _spawn_arrow(origin:Vector2,aim:Vector2) -> void:
 	audio.cue("arrow",origin,-2)
 
 func _player_sound(cue:String,where:Vector2) -> void:
-	audio.cue(cue,where,-3 if cue.begins_with("step") else 0)
+	audio.cue(cue,where,-3 if cue.begins_with("step") else (-2 if cue in ["slash","heavy_swing"] else 0))
 	if cue=="land":combat_fx.emit_burst("dust",where,player.facing)
 func _enemy_sound(cue:String,where:Vector2) -> void:
 	audio.cue(cue,where,-9 if cue.begins_with("step") else -4)
@@ -197,7 +197,6 @@ func _attack(kind: String, damage: int, reach: float) -> void:
 	var heavy=kind in ["heavy","charged","charged_quick","light5","plunge","finisher"]
 	var special=heavy or kind in ["light3","counter","bash","uppercut"]
 	var origin=player.position+Vector2(player.facing*24,-23)
-	audio.cue("heavy_swing" if heavy else "slash",origin,-2)
 	if kind=="bash":
 		combat_fx.emit_burst("block",origin,player.facing)
 	else:

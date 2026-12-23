@@ -1,4 +1,4 @@
-# Sacred Oath — The Fallen Fortress | Minimal health and stamina HUD (v0.14.8)
+# Sacred Oath — The Fallen Fortress | Combat audio synchronization and flashes (v0.14.9)
 
 An original 32-bit-inspired side-scrolling action prototype, not the final high-end Sacred Oath game.
 The playable knight is a fictional French secular crusader with an aged-white and crimson shield.
@@ -600,3 +600,16 @@ health above gold stamina. Both shrink proportionally as their values
 decrease, with a narrow dark track for contrast. The former framed
 panel, text labels and segmented health blocks are removed; sector and
 defender information remains unchanged.
+
+## v0.14.9 — Combat sound and feedback
+
+Swing audio starts during attack acceleration (110 ms before quick contact,
+220 ms before heavy contact, clamped to attack start). Impact sounds and
+hitstop still trigger at the authored contact pose. Enemy windups use
+the same separation. Web SFX use pre-registered low-latency samples with
+distance-based volume; desktop retains its positional voices. Actual
+device and Bluetooth audio output latency may vary.
+
+The knight flashes white once on reaching either charge threshold and
+fades over 180 ms. Defeated enemies flash red for 220 ms even during
+hitstop; effects apply only to the sprite alpha mask, not the screen.

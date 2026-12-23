@@ -3,6 +3,16 @@ extends Node2D
 signal arrow_requested(origin: Vector2, aim: Vector2)
 signal sound_event(cue: String, where: Vector2)
 var hitstop=0.0
+var swing_sent=false
+const DEFEAT_FLASH_DURATION=0.22
+var defeat_flash_remaining=0.0
+var flash_material:ShaderMaterial
+
+func _update_defeat_flash(delta:float)->void:
+	defeat_flash_remaining=maxf(0,defeat_flash_remaining-delta)
+	if flash_material:
+		flash_material.set_shader_parameter("flash_strength",clampf(defeat_flash_remaining/DEFEAT_FLASH_DURATION,0.0,1.0))
+
 var last_step_frame=-1
 var kind = "swordsman"
 var hd_visuals=false
@@ -53,6 +63,7 @@ func is_enraged()->bool:
 
 func _begin_attack()->void:
 	attack_serial+=1
+	swing_sent=false
 	power_attack=kind=="commander" and (attack_serial%2==0 or (is_enraged() and attack_serial%3==0))
 	if enhanced_combat and kind=="commander":
 		attack_length=0.53 if is_enraged() else 0.63
@@ -97,6 +108,10 @@ func _ready() -> void:
 	sprite.scale=Vector2(0.5,0.5) if hd_visuals else Vector2.ONE
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	sprite.hframes = 4
+	flash_material=ShaderMaterial.new()
+	flash_material.shader=preload("res://shaders/character_flash.gdshader")
+	flash_material.set_shader_parameter("flash_color",Color("#ff3030"))
+	sprite.material=flash_material
 	add_child(sprite)
 	for clip in ["idle","walk","attack","hurt"]:
 		textures[clip] = load(("res://assets/hd/enemies/" if hd_visuals else "res://assets/enemies/")+kind+"_"+clip+".png")
@@ -117,6 +132,7 @@ func _idle_frame() -> int:
 	return int((elapsed+idle_phase)*IDLE_FPS)%idle_frames
 
 func _process(delta:float) -> void:
+	_update_defeat_flash(delta)
 	if hitstop>0:
 		hitstop=maxf(0,hitstop-delta)
 		return
@@ -154,6 +170,9 @@ func _process(delta:float) -> void:
 		return
 	if windup>0:
 		windup-=delta
+		if kind!="archer" and not swing_sent and windup<=(0.22 if kind=="commander" else 0.11):
+			swing_sent=true
+			sound_event.emit("heavy_swing" if kind=="commander" else "slash",position)
 		# A boss power swing closes a little distance late in its telegraph;
 		# the facing direction remains locked, so jumping or retreating is viable.
 		if enhanced_combat and kind=="commander" and power_attack and windup>0 and windup<0.17:
@@ -161,7 +180,6 @@ func _process(delta:float) -> void:
 		_show("attack",1 if windup>attack_length*0.45 else 2)
 		if windup<=0:
 			hits+=1
-			if kind!="archer":sound_event.emit("heavy_swing" if kind=="commander" else "slash",position)
 			if kind=="archer":
 				arrow_requested.emit(position+Vector2(direction*12,-29),target.position+Vector2(0,-21))
 			elif absf(target.position.x-position.x)<(54 if enhanced_combat and kind=="commander" else (48 if kind=="commander" else 39)) and absf(target.position.y-position.y)<30 and (target.position.x-position.x)*direction>=-2 and (not melee_clear.is_valid() or melee_clear.call(position,target.position)):
@@ -230,6 +248,9 @@ func strike(attack_kind:String,damage:int) -> bool:
 			reaction_age=0
 		return false
 	hp=maxi(0,hp-damage)
+	if hp==0:
+		defeat_flash_remaining=DEFEAT_FLASH_DURATION
+		_update_defeat_flash(0.0)
 	reaction_age=0
 	stagger=0.85 if attack_kind=="bash" else (0.65 if attack_kind in ["heavy","charged","charged_quick","light5","plunge"] else 0.38)
 	# The commander cannot be stun-locked by ordinary blows, especially

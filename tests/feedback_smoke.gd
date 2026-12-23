@@ -34,6 +34,37 @@ func run():
 	Input.action_release("move_right")
 	await ticks(3)
 	check(count(scene,"step0")+count(scene,"step1")+count(scene,"step2")+count(scene,"step3")>before,"running emits footstep")
+	# Real attack timing: one swing before the authored damage frame.
+	p.position=Vector2(55,144)
+	p.velocity=Vector2.ZERO
+	p.begin("idle")
+	var events:Array=[]
+	p.sound_event.connect(func(cue,_where):
+		if cue in ["slash","heavy_swing"]:events.append([cue,p.state_time]))
+	p.attacked.connect(func(kind,_damage,_reach):events.append([kind,p.state_time]))
+	for spec in [["light","slash","light1"],["heavy","heavy_swing","heavy"]]:
+		events.clear()
+		Input.action_press(spec[0])
+		await ticks(2)
+		Input.action_release(spec[0])
+		await ticks(55)
+		check(events.size()==2 and events[0][0]==spec[1] and events[1][0]==spec[2] and events[0][1]<events[1][1],"swing audio precedes contact exactly once "+spec[2])
+	# Both charge thresholds flash once; holding after completion cannot retrigger.
+	for action in ["light","heavy"]:
+		p.begin("idle")
+		p.stamina=100
+		Input.action_press(action)
+		var saw_white=false
+		var charge_sounds=count(scene,"parry")
+		for i in 55:
+			await ticks(1)
+			saw_white=saw_white or float(p.flash_material.get_shader_parameter("flash_strength"))>0.8
+		check(saw_white and count(scene,"parry")==charge_sounds+1 and p.charge_ratio()>=1,"charge completes with a single white flash and cue "+action)
+		await ticks(20)
+		check(float(p.flash_material.get_shader_parameter("flash_strength"))==0.0 and count(scene,"parry")==charge_sounds+1,"white flash fades while charge stays ready")
+		p.cancel_attack_input()
+		Input.action_release(action)
+		await ticks(3)
 	p.position=Vector2(124,144)
 	p.facing=1
 	p.begin("light1")
@@ -57,6 +88,13 @@ func run():
 	before=count(scene,"heavy_hit")
 	scene._attack("heavy",3,45)
 	check(count(scene,"heavy_hit")==before+1 and shield.hp==2 and p.hitstop>=0.03,"heavy impact distinct cue and stronger freeze")
+	# A fatal hit starts red immediately, even while the target hitstop is active.
+	scene._attack("heavy",3,45)
+	check(shield.hp==0 and shield.defeat_flash_remaining>0 and float(shield.flash_material.get_shader_parameter("flash_strength"))==1.0,"enemy defeat triggers full red flash at contact")
+	check(shield.flash_material.get_shader_parameter("flash_color")==Color("#ff3030"),"defeat color is red")
+	shield.set_process(true)
+	await ticks(20)
+	check(shield.defeat_flash_remaining==0.0 and float(shield.flash_material.get_shader_parameter("flash_strength"))==0.0,"death flash fades and restores normal defeated sprite")
 	p.hitstop=0
 	p.invulnerable=0
 	p.begin("block")

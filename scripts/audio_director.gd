@@ -4,7 +4,8 @@ const ROOT="res://assets/audio/"
 const CUES=["step0","step1","step2","step3","land","jump","slash","heavy_swing","hit","heavy_hit","block","parry","guard_break","hurt","fall","arrow","arrow_stone","gate","checkpoint","victory","wood_hit","wood_break"]
 const BUSES=["Sacred Oath Music","Sacred Oath Ambience","Sacred Oath SFX"]
 var streams:Dictionary={}
-var voices:Array[AudioStreamPlayer2D]=[]
+var voices:Array[Node]=[]
+var web_audio=OS.has_feature("web")
 var theme:AudioStreamPlayer
 var commander:AudioStreamPlayer
 var wind:AudioStreamPlayer
@@ -27,11 +28,20 @@ func _ready() -> void:
 		AudioServer.set_bus_mute(id,false)
 	for cue in CUES:
 		streams[cue]=load(ROOT+cue+".wav")
+		if web_audio and not AudioServer.is_stream_registered_as_sample(streams[cue]):
+			AudioServer.register_stream_as_sample(streams[cue])
 	for i in 12:
-		var voice=AudioStreamPlayer2D.new()
+		var voice:Node
+		if web_audio:
+			# Short, pre-registered samples bypass positional stream mixing
+			# on single-threaded browsers. Preserve distance falloff in cue().
+			voice=AudioStreamPlayer.new()
+			voice.playback_type=AudioServer.PLAYBACK_TYPE_SAMPLE
+		else:
+			voice=AudioStreamPlayer2D.new()
+			voice.max_distance=270
+			voice.attenuation=0.8
 		voice.bus=BUSES[2]
-		voice.max_distance=270
-		voice.attenuation=0.8
 		add_child(voice)
 		voices.append(voice)
 	theme=_loop("fortress_theme",BUSES[0],-3)
@@ -60,11 +70,17 @@ func cue(key:String,where:Vector2,gain:float=0.0) -> void:
 			break
 	cursor=(voices.find(voice)+1)%voices.size()
 	voice.stop()
-	voice.global_position=where
+	if not web_audio:
+		voice.global_position=where
+	else:
+		var camera=get_viewport().get_camera_2d()
+		if is_instance_valid(camera):
+			var distance=where.distance_to(camera.get_screen_center_position())
+			gain+=linear_to_db(pow(clampf(1.0-distance/270.0,0.001,1.0),0.8))
 	voice.stream=streams[key]
 	voice.volume_db=gain
 	# Restrained pitch variation for repeated contact without altering timing.
-	voice.pitch_scale=1.0 if key in ["checkpoint","victory","parry","gate"] else 0.96+float(sequence%5)*0.02
+	voice.pitch_scale=0.96+float(sequence%5)*0.02 if key.begins_with("step") else 1.0
 	if playback_enabled:voice.play()
 func set_boss_active(active:bool) -> void:
 	boss_target=1.0 if active else 0.0

@@ -49,6 +49,16 @@ var coyote = 0.0
 var jump_buffer = 0.0
 var queued_combo = false
 var attack_sent = false
+var swing_sent = false
+const CHARGE_FLASH_DURATION=0.18
+var charge_flash_remaining=0.0
+var flash_material:ShaderMaterial
+
+func _update_charge_flash(delta:float)->void:
+	charge_flash_remaining=maxf(0.0,charge_flash_remaining-delta)
+	if flash_material:
+		flash_material.set_shader_parameter("flash_strength",clampf(charge_flash_remaining/CHARGE_FLASH_DURATION,0.0,1.0))
+
 var air_used = false
 var jump_time = 0.0
 var sprite: Sprite2D
@@ -119,6 +129,8 @@ func _sample_attack_input(delta:float)->void:
 		var before=charge_ratio()
 		held_seconds+=delta
 		if before<1.0 and charge_ratio()>=1.0:
+			charge_flash_remaining=CHARGE_FLASH_DURATION
+			_update_charge_flash(0.0)
 			sound_event.emit("parry",position)
 			status_changed.emit("QUICK READY" if held_attack=="light" else "HEAVY READY")
 		return
@@ -178,6 +190,9 @@ func _ready() -> void:
 	sprite.position = Vector2(0, -28)
 	sprite.scale=Vector2(0.5,0.5) if hd_visuals else Vector2.ONE
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	flash_material=ShaderMaterial.new()
+	flash_material.shader=preload("res://shaders/character_flash.gdshader")
+	sprite.material=flash_material
 	add_child(sprite)
 	var art_root="res://assets/hd/sprites/" if hd_visuals else "res://assets/sprites/"
 	var manifest = JSON.parse_string(FileAccess.get_file_as_string(art_root+"manifest.json"))
@@ -191,6 +206,7 @@ func begin(next: String) -> void:
 	state = next
 	state_time = 0
 	attack_sent = false
+	swing_sent = false
 	queued_combo = false
 	echo_count=0
 	if next in ["hurt","death","guard_break"]:
@@ -294,6 +310,7 @@ func attack_frame(t:float,count:int) -> int:
 	return mini(count-1,active+int(pow(after,1.25)*(count-active)))
 
 func _physics_process(delta: float) -> void:
+	_update_charge_flash(delta)
 	_sample_attack_input(delta)
 	var guard_held=Input.is_action_pressed("block")
 	var guard_edge=guard_held and not guard_was_held
@@ -364,6 +381,13 @@ func _physics_process(delta: float) -> void:
 			queued_combo = true
 			attack_request=""
 			request_time=0
+		# The whoosh has its loudest part about 0.11–0.23s into the WAV.
+		# Start it during the acceleration, never at the contact signal.
+		var heavy_swing=state in ["heavy","charged","light5"]
+		var lead=0.22 if heavy_swing else 0.11
+		if not swing_sent and state_time>=maxf(0.0,float(a[1])-lead):
+			swing_sent=true
+			sound_event.emit("heavy_swing" if heavy_swing else "slash",position)
 		if not attack_sent and state_time >= float(a[1]):
 			attack_sent = true
 			# Pose before damage and local hitstop: freeze at actual contact.

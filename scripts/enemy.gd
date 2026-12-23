@@ -37,9 +37,9 @@ func _bounded(x:float) -> float:
 
 func react(attack_kind:String,dir:int) -> void:
 	if hp<=0 and not enhanced_combat:return
-	var power=95.0 if attack_kind in ["charged","light5","plunge"] else (78.0 if attack_kind in ["heavy","bash"] else 22.0)
+	var power=95.0 if attack_kind in ["charged","light5","plunge"] else (78.0 if attack_kind in ["heavy","bash","charged_quick"] else 22.0)
 	if enhanced_combat:
-		power=142.0 if attack_kind in ["charged","light5","plunge","finisher"] else (108.0 if attack_kind in ["heavy","bash"] else 46.0)
+		power=142.0 if attack_kind in ["charged","light5","plunge","finisher"] else (108.0 if attack_kind in ["heavy","bash","charged_quick"] else 46.0)
 		reaction_direction=dir
 		reaction_strength=4.0 if power>=100 else 2.0
 	knockback_velocity=dir*power*(0.28 if enhanced_combat and kind=="commander" else (0.35 if kind=="commander" else 1.0))
@@ -155,7 +155,7 @@ func _process(delta:float) -> void:
 	if windup>0:
 		windup-=delta
 		# A boss power swing closes a little distance late in its telegraph;
-		# the facing direction remains locked, so dodging behind is viable.
+		# the facing direction remains locked, so jumping or retreating is viable.
 		if enhanced_combat and kind=="commander" and power_attack and windup>0 and windup<0.17:
 			position.x=_bounded(position.x+direction*(85.0 if is_enraged() else 60.0)*delta)
 		_show("attack",1 if windup>attack_length*0.45 else 2)
@@ -220,7 +220,7 @@ func strike(attack_kind:String,damage:int) -> bool:
 	var front=true
 	if is_instance_valid(target):
 		front=(target.position.x-position.x)*direction>=-2
-	if shielded and front and attack_kind not in ["heavy","counter","bash","charged","finisher"] and stagger<=0 and windup<=0 and recovery<=0:
+	if shielded and front and attack_kind not in ["heavy","counter","bash","charged","charged_quick","finisher"] and stagger<=0 and windup<=0 and recovery<=0:
 		flash=0.12
 		guard_recoil=0.15
 		if enhanced_combat:
@@ -231,14 +231,14 @@ func strike(attack_kind:String,damage:int) -> bool:
 		return false
 	hp=maxi(0,hp-damage)
 	reaction_age=0
-	stagger=0.85 if attack_kind=="bash" else (0.65 if attack_kind in ["heavy","charged","light5","plunge"] else 0.38)
+	stagger=0.85 if attack_kind=="bash" else (0.65 if attack_kind in ["heavy","charged","charged_quick","light5","plunge"] else 0.38)
 	# The commander cannot be stun-locked by ordinary blows, especially
 	# during an already telegraphed power attack. Heavy/counter/charge disrupt.
-	var strong_interrupt=attack_kind in ["heavy","charged","counter"]
+	var strong_interrupt=attack_kind in ["heavy","charged","charged_quick","counter"]
 	var commander=enhanced_combat and kind=="commander"
 	# Prevent relentless heavy-attack spam from resetting every boss windup.
 	# A successful interruption creates a short poise window. Damage still
-	# lands; the player must respect the next telegraph and dodge/parry.
+	# lands; the player must respect the next telegraph and spacing/parry.
 	var armored=commander and (interrupt_lockout>0 or (power_attack and windup>0 and not strong_interrupt))
 	if commander:
 		stagger=0.0 if armored else (0.36 if strong_interrupt else 0.16)

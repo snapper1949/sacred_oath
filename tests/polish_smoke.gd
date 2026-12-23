@@ -25,7 +25,7 @@ func run():
 	for kind in p.ATTACKS:
 		p.begin(kind)
 		var contact:float=p.ATTACKS[kind][1]
-		var aliases={"light4":"uppercut","light5":"plunge","charged":"charged_release","finisher":"finishing_cut"}
+		var aliases={"light4":"uppercut","light5":"plunge","charged":"charged_release","charged_quick":"light3","finisher":"finishing_cut"}
 		var clip=aliases.get(kind,kind)
 		var count:int=p.clips[clip].count if p.clips.has(clip) else (8 if kind=="charged" else 6)
 		var f:int=p.attack_frame(contact,count)
@@ -49,10 +49,14 @@ func run():
 	await ticks(3)
 	await tap("heavy")
 	await ticks(39)
-	await tap("dodge")
+	await tap("heavy")
 	await ticks(12)
-	check(p.state=="dodge","late recovery input buffers dodge")
-	check(scene.combat_fx.echoes.size()>0,"dodge leaves short-lived sprite echoes")
+	check(p.state=="heavy","late recovery input buffers heavy")
+	var saw_echo=false
+	for i in 30:
+		await ticks(1)
+		saw_echo=saw_echo or scene.combat_fx.echoes.size()>0
+	check(saw_echo,"heavy leaves short-lived sprite echoes")
 	await ticks(30)
 	check(scene.combat_fx.echoes.is_empty(),"echoes expire")
 	p.begin("idle")

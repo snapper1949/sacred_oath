@@ -1,4 +1,4 @@
-# Sacred Oath — The Fallen Fortress | Web playtest preparation (v0.14.6)
+# Sacred Oath — The Fallen Fortress | Simplified attacks (v0.14.7)
 
 An original 32-bit-inspired side-scrolling action prototype, not the final high-end Sacred Oath game.
 The playable knight is a fictional French secular crusader with an aged-white and crimson shield.
@@ -19,18 +19,16 @@ and nearest-neighbor filtering. No external asset downloads are required.
 |---|---|---|
 | Move | A/D or left/right arrows | D-pad / left stick |
 | Jump | Space | A / south |
-| Light attack / combo / counter | J or X | X / west |
-| Heavy attack | K or C | Y / north |
+| Quick attack / combo / counter | Tap J or X | Tap X / west |
+| Heavy attack | Tap K or C | Tap Y / north |
+| Charged quick | Hold J or X ≥0.40s, release | Hold X, release |
+| Charged heavy | Hold K or C ≥0.65s, release | Hold Y, release |
 | Shield block / timed parry | Hold / tap L or V | B / east |
 | Rising / downward strike | W or Up + J / S or Down + J | D-pad/stick up or down + X |
-| Dodge | Shift | Right bumper |
-| Shield bash | U | Left bumper |
-| Charged strike | Hold Q (0.65s), release | Hold right trigger, release |
-| Contextual finisher | E | Left trigger |
 | Restart checkpoint | R | Left stick click |
 | Pause | Esc | Start |
 
-Tap light again during each light attack to chain up to five hits. Use heavy, charged attacks or shield bash against shield bearers.
+Tap quick again during each quick attack to chain up to five hits. Use heavy or charged attacks against shield bearers. Jump or retreat from telegraphed boss power attacks.
 Parry ordinary frontal attacks with a fresh guard press, then light attack within the counter window.
 Jump + light performs an aerial strike. In Level 01, defeat each encounter to open its gate, jump across the broken bridges, then defeat the commander and reach the flag. In the original combat sandbox, defeat five defenders and reach the flag.
 
@@ -569,3 +567,27 @@ This is a browser playtest, not a signed iOS or Android application.
 Actual mobile Safari/Android hardware performance and audio behavior
 remain to be tested. The local export-pack check successfully loaded
 the title, campaign and touch controls from a 21 MB exported PCK.
+
+
+## v0.14.7 — Two attack buttons
+
+The mobile overlay now has only Quick, Heavy, Jump, Guard, the existing
+directional pad and pause. On desktop/controller, use the same two attack
+bindings; dedicated bash, dodge, charge, and contextual finisher are no
+longer mapped. Older version notes above describe historical controls.
+
+| Attack | Input | Damage | Stamina |
+|---|---|---:|---:|
+| Quick (first slash) | Tap and release | 1 | 0 |
+| Charged quick | Hold ≥0.40 s and release | 3 | 12 |
+| Heavy | Tap and release | 3 | 0 |
+| Charged heavy | Hold ≥0.65 s and release | 5 | 25 |
+
+The ring fills while held; a sound and ready label signal full charge.
+Early release or insufficient stamina gives the ordinary attack. Quick
+combos, directional slashes, aerial attacks and parry counters remain.
+Attacks are committed on release rather than on touch-down, so a held
+button cannot produce an extra standard attack. Guard, interruption,
+focus loss, cancelled touch and pause clear pending charges without firing.
+The boss retains 28 HP and poise; evade its power attacks using movement
+and jump rather than dodge. Timings and damage are initial tuning values.

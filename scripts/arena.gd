@@ -194,7 +194,7 @@ func _attack_environment(_kind:String,_damage:int,reach:float)->float:
 	return reach
 
 func _attack(kind: String, damage: int, reach: float) -> void:
-	var heavy=kind in ["heavy","charged","light5","plunge","finisher"]
+	var heavy=kind in ["heavy","charged","charged_quick","light5","plunge","finisher"]
 	var special=heavy or kind in ["light3","counter","bash","uppercut"]
 	var origin=player.position+Vector2(player.facing*24,-23)
 	audio.cue("heavy_swing" if heavy else "slash",origin,-2)
@@ -202,7 +202,7 @@ func _attack(kind: String, damage: int, reach: float) -> void:
 		combat_fx.emit_burst("block",origin,player.facing)
 	else:
 		combat_fx.emit_slash(kind,player.position+Vector2(player.facing*3,-24),player.facing,reach)
-	if kind in ["charged","light5","finisher","heavy"] and player.is_on_floor():
+	if kind in ["charged","charged_quick","light5","finisher","heavy"] and player.is_on_floor():
 		combat_fx.emit_burst("dust",player.position+Vector2(player.facing*8,0),-player.facing)
 	var enemy_reach=_attack_environment(kind,damage,reach)
 	var connected=false
@@ -227,12 +227,12 @@ func _attack(kind: String, damage: int, reach: float) -> void:
 					audio.cue("fall",point,-4)
 			else:
 				guarded=true
-				_status("Enemy guarded — K heavy / U bash")
+				_status("Enemy guarded — heavy attack")
 				combat_fx.emit_burst("block",point,player.facing)
 	if connected:
 		audio.cue("heavy_hit" if special else "hit",origin)
 		# Local freeze only, no Engine.time_scale changes or audio interruption.
-		player.hitstop=maxf(player.hitstop,0.050 if kind in ["charged","finisher","light5"] else (0.033 if special else 0.016))
+		player.hitstop=maxf(player.hitstop,0.050 if kind in ["charged","charged_quick","finisher","light5"] else (0.033 if special else 0.016))
 		_shake(2.8 if special else 1.0,0.19 if special else 0.09)
 	elif guarded:
 		if enhanced_combat:player.recoil_on_guard()
@@ -280,11 +280,7 @@ func _setup_input() -> void:
 	_add("jump",[KEY_SPACE],JOY_BUTTON_A)
 	_add("attack_up",[KEY_W,KEY_UP],JOY_BUTTON_DPAD_UP)
 	_add("attack_down",[KEY_S,KEY_DOWN],JOY_BUTTON_DPAD_DOWN)
-	_add("shield_bash",[KEY_U],JOY_BUTTON_LEFT_SHOULDER)
-	_add("dodge",[KEY_SHIFT],JOY_BUTTON_RIGHT_SHOULDER)
-	_add("charge",[KEY_Q],-1)
-	_add("finisher",[KEY_E],-1)
-	for pair in [["charge",JOY_AXIS_TRIGGER_RIGHT,1.0],["finisher",JOY_AXIS_TRIGGER_LEFT,1.0],["attack_up",JOY_AXIS_LEFT_Y,-1.0],["attack_down",JOY_AXIS_LEFT_Y,1.0]]:
+	for pair in [["attack_up",JOY_AXIS_LEFT_Y,-1.0],["attack_down",JOY_AXIS_LEFT_Y,1.0]]:
 		var axis_event=InputEventJoypadMotion.new()
 		axis_event.axis=pair[1]
 		axis_event.axis_value=pair[2]

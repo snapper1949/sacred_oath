@@ -35,13 +35,9 @@ func _draw():
 
 	# Contextual prompt only when the action can be used.
 	if touch_active:return
-	if player.state=="charge":
-		var ratio=clampf(player.state_time/player.CHARGE_THRESHOLD,0,1)
+	if player.held_attack!="":
+		var ratio=player.charge_ratio()
 		draw_rect(Rect2(131,8,47,14),Color("#201b20e6"))
 		draw_rect(Rect2(131,8,47,14),gold,false,1)
 		draw_string(f,Vector2(134,16),"READY" if ratio>=1 else "CHARGE",HORIZONTAL_ALIGNMENT_LEFT,-1,6,ivory)
 		draw_rect(Rect2(134,18,41*ratio,2),Color("#f3d58a"))
-	elif level._can_finish():
-		draw_rect(Rect2(131,8,47,14),Color("#201b20e6"))
-		draw_rect(Rect2(131,8,47,14),gold,false,1)
-		draw_string(f,Vector2(134,17),"FINISH",HORIZONTAL_ALIGNMENT_LEFT,-1,7,ivory)

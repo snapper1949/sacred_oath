@@ -7,14 +7,10 @@ const PAD_RADIUS=70.0
 const DEAD_ZONE=17.0
 const PAUSE_RECT=Rect2(296,7,48,43)
 const BUTTONS=[
-	{"action":"charge","label":"CHARGE","center":Vector2(508,205),"radius":24.0},
-	{"action":"finisher","label":"FINISH","center":Vector2(578,205),"radius":24.0},
-	{"action":"shield_bash","label":"BASH","center":Vector2(440,266),"radius":26.0},
-	{"action":"heavy","label":"HEAVY","center":Vector2(508,266),"radius":27.0},
-	{"action":"light","label":"SLASH","center":Vector2(578,266),"radius":30.0},
-	{"action":"dodge","label":"DODGE","center":Vector2(440,327),"radius":26.0},
-	{"action":"jump","label":"JUMP","center":Vector2(508,327),"radius":27.0},
-	{"action":"block","label":"GUARD","center":Vector2(578,327),"radius":28.0}
+	{"action":"heavy","label":"HEAVY","center":Vector2(490,258),"radius":34.0},
+	{"action":"light","label":"QUICK","center":Vector2(582,258),"radius":37.0},
+	{"action":"jump","label":"JUMP","center":Vector2(490,327),"radius":28.0},
+	{"action":"block","label":"GUARD","center":Vector2(582,327),"radius":28.0}
 ]
 const GOLD=Color("#c6a36c")
 const IVORY=Color("#f1dfba")
@@ -51,6 +47,7 @@ func set_enabled(value:bool):
 	queue_redraw()
 
 func release_all():
+	if is_instance_valid(level) and is_instance_valid(level.player):level.player.cancel_attack_input()
 	for action in action_counts.keys():
 		Input.action_release(action)
 	action_counts.clear()
@@ -122,6 +119,8 @@ func _input(event:InputEvent):
 		var point=get_global_transform_with_canvas().affine_inverse()*event.position
 		if not event.pressed or event.canceled:
 			if fingers.has(index):
+				if event.canceled and ("light" in fingers[index].actions or "heavy" in fingers[index].actions) and is_instance_valid(level) and is_instance_valid(level.player):
+					level.player.cancel_attack_input()
 				_release_finger(index)
 				get_viewport().set_input_as_handled()
 			return
@@ -168,14 +167,15 @@ func _draw():
 	draw_arc(PAD_CENTER+pad_offset,19,0,TAU,32,Color(GOLD,0.8),1.2,true)
 	for b in BUTTONS:
 		var held=action_counts.has(b.action)
-		var emphasized=b.action in ["light","jump","block"]
-		var ready=b.action=="finisher" and is_instance_valid(level) and level._can_finish()
+		var emphasized=b.action in ["light","heavy"]
+		var charging=emphasized and is_instance_valid(level) and is_instance_valid(level.player) and level.player.held_attack==b.action
+		var ready=charging and level.player.charge_ratio()>=1.0
 		var bg=Color(0.43,0.16,0.15,0.83) if held else Color(0.14,0.10,0.12,0.58)
 		draw_circle(b.center,b.radius,bg,true,-1,true)
 		draw_arc(b.center,b.radius-1,0,TAU,40,Color(GOLD,0.98 if held or ready else (0.81 if emphasized else 0.62)),2 if emphasized else 1.3,true)
 		_caption(b.label,b.center,12 if emphasized else 11,IVORY if held or emphasized or ready else Color(IVORY,0.82))
-		if b.action=="charge" and is_instance_valid(level) and is_instance_valid(level.player) and level.player.state=="charge":
-			var ratio=clampf(level.player.state_time/level.player.CHARGE_THRESHOLD,0,1)
+		if charging:
+			var ratio=level.player.charge_ratio()
 			draw_arc(b.center,b.radius-4,-PI/2,-PI/2+TAU*ratio,32,IVORY,2.0,true)
 	draw_style_box(pause_style,PAUSE_RECT)
 	draw_rect(Rect2(311,19,5,19),IVORY)

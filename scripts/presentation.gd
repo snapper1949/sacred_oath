@@ -332,7 +332,7 @@ func show_settings():
 		set_touch_mode((touch_mode+1)%3)
 		touch_button.text="TOUCH CONTROLS: "+["AUTO","ON","OFF"][touch_mode])
 	if wide:
-		var lines="A/D move • SPACE jump • J/K attack • L guard\nSHIFT dodge • U bash • Q charge • E finisher"
+		var lines="A/D move • SPACE jump • J quick • K heavy • L guard\nHold J/K then release for charged attacks"
 		_label(lines,Vector2(8,y+row*4),Vector2(panel.size.x-16,30),9,panel)
 	var back=_button("BACK",Vector2(40,panel.size.y-(34 if wide else 20)),Vector2(panel.size.x-80,24 if wide else 16),13 if wide else 9,back_settings,panel)
 	var first=panel.get_children().filter(func(node):return node is HSlider)

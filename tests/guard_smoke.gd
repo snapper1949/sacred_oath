@@ -61,6 +61,7 @@ func run():
 		Input.action_press("light")
 		await ticks(2)
 		Input.action_release("light")
+		await ticks(2)
 		check(p.state=="light1" or p.state=="counter","release animation does not delay attack")
 		await ticks(40)
 		scene.queue_free()

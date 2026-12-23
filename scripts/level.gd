@@ -81,7 +81,7 @@ func _ready() -> void:
 	status.position.y=34
 	boss_label=_label(hud.get_parent(),Vector2(90,142),10,Color("#ffd5aa"))
 	help.position.y=157
-	help.text="A/D move  SPACE jump  J/K attack  L guard  SHIFT dodge\nU bash  Q charge  W/S+J directional  E finisher  ESC pause"
+	help.text="A/D move  SPACE jump  J quick  K heavy  L guard\nHold J/K to charge  W/S+J directional  ESC pause"
 	_update_parallax()
 
 func _parallax_texture(file:String, size:Vector2) -> TextureRect:

@@ -6,8 +6,8 @@ signal sound_event(cue: String, where: Vector2)
 signal defense_event(outcome: String, where: Vector2, dir: int)
 signal motion_echo(texture:Texture2D, count:int, frame:int, where:Vector2, flip:bool, scale:Vector2)
 # Contact poses are authored keyframes, not uniformly spaced movie frames.
-const CONTACT_FRAME={"light1":4,"light2":3,"light3":3,"heavy":4,"air_attack":3,"counter":2,"light4":2,"light5":1,"uppercut":2,"plunge":1,"bash":2,"charged":1,"finisher":1}
-const ATTACK_DRIVE={"light1":22.0,"light2":18.0,"light3":28.0,"light4":18.0,"light5":35.0,"heavy":32.0,"uppercut":12.0,"charged":42.0,"bash":85.0}
+const CONTACT_FRAME={"light1":4,"light2":3,"light3":3,"heavy":4,"air_attack":3,"counter":2,"light4":2,"light5":1,"uppercut":2,"plunge":1,"charged":1,"charged_quick":3,"finisher":1}
+const ATTACK_DRIVE={"light1":22.0,"light2":18.0,"light3":28.0,"light4":18.0,"light5":35.0,"heavy":32.0,"uppercut":12.0,"charged":42.0,"charged_quick":30.0}
 const BUFFER_WINDOW=0.14
 var pending_action=""
 var pending_time=0.0
@@ -25,8 +25,8 @@ const ATTACKS = {
 	"air_attack": [0.40, 0.15, 1, 38.0], "counter": [0.30, 0.10, 2, 44.0],
 	"light4": [0.38, 0.20, 1, 42.0], "light5": [0.55, 0.22, 3, 48.0],
 	"uppercut": [0.40, 0.20, 2, 38.0], "plunge": [0.48, 0.14, 2, 42.0],
-	"bash": [0.40, 0.20, 1, 28.0], "charged": [0.72, 0.28, 5, 54.0],
-	"finisher": [0.52, 0.15, 2, 32.0]
+	"charged": [0.72, 0.28, 5, 54.0],
+	"charged_quick": [0.46, 0.15, 3, 43.0], "finisher": [0.52, 0.15, 2, 32.0]
 }
 var hp = MAX_HP
 var stamina = 100.0
@@ -65,13 +65,89 @@ func recoil_on_guard()->void:
 	hitstop=maxf(hitstop,0.025)
 
 var hitstop=0.0
-var buffered_light=false
 var buffered_jump=false
 var finisher_query: Callable
-const CHARGE_THRESHOLD = 0.65
-const DODGE_COST = 20.0
-const BASH_COST = 15.0
-const CHARGE_COST = 25.0
+const QUICK_CHARGE_THRESHOLD = 0.40
+const HEAVY_CHARGE_THRESHOLD = 0.65
+const QUICK_CHARGE_COST = 12.0
+const HEAVY_CHARGE_COST = 25.0
+var held_attack=""
+var held_seconds=0.0
+var attack_request=""
+var request_time=0.0
+var request_direction=""
+var suppress_attack_until_release=false
+
+func charge_threshold()->float:
+	return QUICK_CHARGE_THRESHOLD if held_attack=="light" else HEAVY_CHARGE_THRESHOLD
+
+func charge_ratio()->float:
+	return clampf(held_seconds/charge_threshold(),0,1) if held_attack!="" else 0.0
+
+func cancel_attack_input()->void:
+	held_attack=""
+	held_seconds=0.0
+	attack_request=""
+	request_time=0.0
+	queued_combo=false
+	suppress_attack_until_release=true
+	if state=="charge":begin("idle" if is_on_floor() else "jump")
+
+func _notification(what:int)->void:
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_WM_WINDOW_FOCUS_OUT,NOTIFICATION_APPLICATION_PAUSED]:
+		cancel_attack_input()
+
+func _sample_attack_input(delta:float)->void:
+	var light_down=Input.is_action_pressed("light")
+	var heavy_down=Input.is_action_pressed("heavy")
+	if suppress_attack_until_release:
+		if not light_down and not heavy_down:suppress_attack_until_release=false
+		return
+	request_time=maxf(0,request_time-delta)
+	if request_time==0:attack_request=""
+	if state in ["hurt","death","guard_break","block"] or (Input.is_action_pressed("block") and state!="parry"):
+		if held_attack!="" or attack_request!="":cancel_attack_input()
+		return
+	if held_attack=="":
+		# First button owns the gesture until release. A second button cannot
+		# launch an attack on top of it.
+		if Input.is_action_just_pressed("light"):held_attack="light"
+		elif Input.is_action_just_pressed("heavy"):held_attack="heavy"
+		if held_attack!="":held_seconds=0.0
+	if held_attack=="":return
+	if Input.is_action_pressed(held_attack):
+		var before=charge_ratio()
+		held_seconds+=delta
+		if before<1.0 and charge_ratio()>=1.0:
+			sound_event.emit("parry",position)
+			status_changed.emit("QUICK READY" if held_attack=="light" else "HEAVY READY")
+		return
+	var charged=charge_ratio()>=1.0
+	attack_request=held_attack+("_charged" if charged else "")
+	request_direction="up" if Input.is_action_pressed("attack_up") else ("down" if Input.is_action_pressed("attack_down") else "")
+	request_time=BUFFER_WINDOW
+	held_attack=""
+	held_seconds=0.0
+
+func _consume_attack(grounded:bool)->bool:
+	if attack_request=="":return false
+	var request=attack_request
+	attack_request=""
+	request_time=0
+	if not grounded and air_used:return false
+	if not grounded:air_used=true
+	var next="heavy" if request.begins_with("heavy") else "light1"
+	if request=="light_charged" and _spend(QUICK_CHARGE_COST):next="charged_quick"
+	elif request=="heavy_charged" and _spend(HEAVY_CHARGE_COST):next="charged"
+	elif request.begins_with("light"):
+		if grounded and counter_window>0:
+			counter_window=0
+			next="counter"
+		elif request_direction=="down":next="plunge"
+		elif grounded:next="uppercut" if request_direction=="up" else "light1"
+		else:next="air_attack"
+	begin(next)
+	return true
 func _spend(cost:float) -> bool:
 	if stamina < cost:
 		status_changed.emit("Not enough stamina")
@@ -79,36 +155,14 @@ func _spend(cost:float) -> bool:
 	stamina -= cost
 	return true
 
-func _pressed(action:String) -> bool:
-	if pending_action==action and pending_time>0:
-		pending_action=""
-		pending_time=0
-		return true
-	return Input.is_action_just_pressed(action)
-
 func _capture_recovery_input() -> void:
-	# A single late-recovery command, never a whole buffered attack sequence.
-	for action in ["dodge","shield_bash","heavy","block"]:
-		if Input.is_action_just_pressed(action):
-			pending_action=action
-			pending_time=BUFFER_WINDOW
+	if Input.is_action_just_pressed("block"):
+		pending_action="block"
+		pending_time=BUFFER_WINDOW
 
 func _echo() -> void:
 	motion_echo.emit(sprite.texture,sprite.hframes,sprite.frame,position+sprite.position,sprite.flip_h,sprite.scale)
 
-func _start_dodge(axis:float) -> bool:
-	if not _pressed("dodge") or not _spend(DODGE_COST):
-		return false
-	if absf(axis)>0.1:facing=1 if axis>0 else -1
-	begin("dodge")
-	sound_event.emit("step0",position)
-	return true
-
-func _start_bash() -> bool:
-	if not _pressed("shield_bash") or not _spend(BASH_COST):
-		return false
-	begin("bash")
-	return true
 var step_distance=0.0
 var step_index=0
 var last_step_x=0.0
@@ -140,11 +194,11 @@ func begin(next: String) -> void:
 	queued_combo = false
 	echo_count=0
 	if next in ["hurt","death","guard_break"]:
+		cancel_attack_input()
 		contact_recoil=0
 		contact_recoil_velocity=0
 		pending_action=""
 		pending_time=0
-		buffered_light=false
 		buffered_jump=false
 	guard_recoil_time=0.0
 	if next == "block":
@@ -212,13 +266,13 @@ func _animate() -> void:
 		return
 	if state == "charge":
 		if clips.has("charge_hold"):
-			_show("charge_hold",mini(3,int(state_time/CHARGE_THRESHOLD*4)))
+			_show("charge_hold",mini(3,int(charge_ratio()*4)))
 		else:
-			_show("heavy",1 if state_time < CHARGE_THRESHOLD else 2)
+			_show("heavy",1 if charge_ratio() < 1.0 else 2)
 		return
-	var aliases={"light4":"uppercut","light5":"plunge","charged":"charged_release","finisher":"finishing_cut"}
+	var aliases={"light4":"uppercut","light5":"plunge","charged":"charged_release","charged_quick":"light3","finisher":"finishing_cut"}
 	clip=aliases.get(state,state)
-	var fallback={"uppercut":"light3","plunge":"air_attack","bash":"block","dodge":"run","charged_release":"heavy","finishing_cut":"counter"}
+	var fallback={"uppercut":"light3","plunge":"air_attack","charged_release":"heavy","finishing_cut":"counter"}
 	if not clips.has(clip):clip=fallback.get(clip,"idle")
 	var data: Dictionary = clips[clip]
 	var index = int(state_time * data.fps)
@@ -240,21 +294,19 @@ func attack_frame(t:float,count:int) -> int:
 	return mini(count-1,active+int(pow(after,1.25)*(count-active)))
 
 func _physics_process(delta: float) -> void:
+	_sample_attack_input(delta)
 	var guard_held=Input.is_action_pressed("block")
 	var guard_edge=guard_held and not guard_was_held
 	guard_was_held=guard_held
 	if hitstop>0:
 		hitstop=maxf(0,hitstop-delta)
-		buffered_light=buffered_light or Input.is_action_just_pressed("light")
 		buffered_jump=buffered_jump or Input.is_action_just_pressed("jump")
 		_capture_recovery_input()
 		if guard_edge:
 			pending_action="block"
 			pending_time=BUFFER_WINDOW
 		return
-	var light_pressed=Input.is_action_just_pressed("light") or buffered_light
 	var jump_pressed=Input.is_action_just_pressed("jump") or buffered_jump
-	buffered_light=false
 	buffered_jump=false
 	state_time += delta
 	guard_recoil_time=maxf(0,guard_recoil_time-delta)
@@ -278,7 +330,7 @@ func _physics_process(delta: float) -> void:
 		jump_buffer = maxf(0.0, jump_buffer - delta)
 	if Input.is_action_just_released("jump") and velocity.y < -120:
 		velocity.y = -120
-	if state not in ["block","parry","guard_break","charge","dodge","bash","charged"]:
+	if state not in ["block","parry","guard_break","charge","charged","charged_quick"]:
 		stamina = minf(100, stamina + delta * 20)
 	if state == "death":
 		velocity.x = move_toward(velocity.x, 0, 500*delta)
@@ -286,26 +338,15 @@ func _physics_process(delta: float) -> void:
 		velocity.x = move_toward(velocity.x, 0, 350*delta)
 		if state_time >= (hurt_duration if state == "hurt" else 0.75):
 			begin("idle" if grounded else "jump")
-	elif state == "dodge":
-		velocity.x = facing*lerpf(120,215,clampf(state_time/0.045,0,1)) if state_time < 0.19 else move_toward(velocity.x,0,1400*delta)
-		if echo_count<2 and state_time>=0.045+echo_count*0.065:
-			_animate()
-			_echo()
-			echo_count+=1
-		if state_time>=0.20:_capture_recovery_input()
-		if state_time>=0.32:begin("idle" if grounded else "jump")
 	elif state == "charge":
-		velocity.x=0
-		if not grounded:
-			begin("jump")
-		elif not Input.is_action_pressed("charge"):
-			if state_time>=CHARGE_THRESHOLD and _spend(CHARGE_COST):
-				begin("charged")
-			else:
-				begin("heavy")
-		elif state_time>=CHARGE_THRESHOLD and state_time-delta<CHARGE_THRESHOLD:
-			status_changed.emit("CHARGED — release Q")
-			sound_event.emit("parry",position)
+		velocity.x=0 if grounded else axis*SPEED*0.7
+		if guard_held and grounded and stamina>0:
+			cancel_attack_input()
+			_enter_guard(fresh_guard)
+		elif _consume_attack(grounded):
+			pass
+		elif held_attack=="":
+			begin("idle" if grounded else "jump")
 	elif ATTACKS.has(state):
 		var a: Array = ATTACKS[state]
 		velocity.x = axis * SPEED * 0.7 if state == "air_attack" else move_toward(velocity.x, 0, 700*delta)
@@ -319,26 +360,28 @@ func _physics_process(delta: float) -> void:
 		if state_time>=float(a[0])-BUFFER_WINDOW:
 			_capture_recovery_input()
 		if state=="plunge" and not grounded:velocity.y=maxf(velocity.y,280.0)
-		if state=="bash" and state_time<0.12:velocity.x=facing*85
-		if state.begins_with("light") and state != "light5" and light_pressed:
+		if state.begins_with("light") and state != "light5" and attack_request=="light":
 			queued_combo = true
+			attack_request=""
+			request_time=0
 		if not attack_sent and state_time >= float(a[1]):
 			attack_sent = true
 			# Pose before damage and local hitstop: freeze at actual contact.
 			_animate()
-			if state in ["charged","light5","heavy","finisher"]:_echo()
+			if state in ["charged","charged_quick","light5","heavy","finisher"]:_echo()
 			attacked.emit(state, int(a[2]), float(a[3]))
 		if state_time >= float(a[0]):
 			var next_combo = "light"+str(int(state.substr(5))+1) if state.begins_with("light") else "idle"
-			if queued_combo and grounded:
+			if attack_request!="" and _consume_attack(grounded):
+				pass
+			elif queued_combo and grounded:
 				begin(next_combo)
 			else:
 				begin("idle" if grounded else "jump")
 	elif state == "parry":
 		velocity.x = 0.0
-		if light_pressed and counter_window > 0:
-			counter_window = 0
-			begin("counter")
+		if attack_request=="light" and counter_window > 0:
+			_consume_attack(grounded)
 		elif state_time >= 0.30:
 			if Input.is_action_pressed("block") and grounded and stamina>0:
 				_enter_guard(false,GUARD_HOLD_FRAME)
@@ -347,9 +390,7 @@ func _physics_process(delta: float) -> void:
 	elif state == "block":
 		guard_time += delta
 		velocity.x = 0
-		if grounded and (_start_dodge(axis) or _start_bash()):
-			pass
-		elif not grounded:
+		if not grounded:
 			begin("jump")
 		elif not Input.is_action_pressed("block"):
 			_release_guard()
@@ -357,33 +398,17 @@ func _physics_process(delta: float) -> void:
 		if absf(axis) > 0.1:
 			facing = 1 if axis > 0 else -1
 		velocity.x = move_toward(velocity.x, axis*SPEED, 1300*delta)
-		if grounded and (_start_dodge(axis) or _start_bash()):
-			pass
-		elif grounded and Input.is_action_just_pressed("charge"):
-			begin("charge")
-		elif grounded and Input.is_action_just_pressed("finisher"):
-			if finisher_query.is_valid() and finisher_query.call():
-				begin("finisher")
-			else:
-				status_changed.emit("Finisher needs a staggered, weak enemy")
-		elif jump_buffer > 0 and coyote > 0:
+		if jump_buffer > 0 and coyote > 0:
 			velocity.y = -JUMP
 			coyote = 0.0
 			jump_buffer = 0.0
 			jump_time = 0
 			begin("jump")
 			sound_event.emit("jump",position)
-		elif light_pressed:
-			if grounded and counter_window > 0:
-				counter_window = 0
-				begin("counter")
-			elif grounded:
-				begin("uppercut" if Input.is_action_pressed("attack_up") else ("plunge" if Input.is_action_pressed("attack_down") else "light1"))
-			elif not air_used:
-				air_used = true
-				begin("plunge" if Input.is_action_pressed("attack_down") else "air_attack")
-		elif grounded and _pressed("heavy"):
-			begin("heavy")
+		elif _consume_attack(grounded):
+			pass
+		elif held_attack!="" and held_seconds>=0.10 and (grounded or not air_used) and not guard_held:
+			begin("charge")
 		elif grounded and (fresh_guard or Input.is_action_pressed("block")) and stamina > 0:
 			_enter_guard(fresh_guard,_release_frame() if state=="guard_release" else 0)
 		elif state=="guard_release" and grounded and absf(axis)<=0.1 and state_time<(guard_release_from+1)*GUARD_RELEASE_STEP:
@@ -399,7 +424,7 @@ func _physics_process(delta: float) -> void:
 	# Contact recoil is additive to the pose timing and never moves sprite
 	# registration during idle. The physics body absorbs the actual impulse.
 	if enhanced_combat and contact_recoil>0:
-		if state in ["block","light1","light2","light3","light4","light5","heavy","charged","counter","uppercut","plunge","bash","air_attack"]:
+		if state in ["block","light1","light2","light3","light4","light5","heavy","charged","charged_quick","counter","uppercut","plunge","air_attack"]:
 			velocity.x=contact_recoil_velocity*clampf(contact_recoil/0.13,0,1)
 		contact_recoil=maxf(0,contact_recoil-delta)
 	var fall_speed=velocity.y
@@ -427,7 +452,7 @@ func _physics_process(delta: float) -> void:
 	_animate()
 
 func receive_hit(amount: int, source_x: float, heavy: bool = false, unblockable:bool=false) -> String:
-	if state == "death" or invulnerable > 0 or (state=="dodge" and state_time>=0.035 and state_time<0.20):
+	if state == "death" or invulnerable > 0:
 		return "ignored"
 	var frontal = (source_x-position.x)*facing >= 0
 	if not unblockable and state == "block" and frontal and stamina > 0:

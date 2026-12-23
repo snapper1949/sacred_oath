@@ -27,6 +27,7 @@ func emit_slash(attack_kind:String,origin:Vector2,direction:int,reach:float) -> 
 	if attack_kind in ["uppercut","light4"]:tilt=-0.55
 	if attack_kind in ["plunge","light5"]:tilt=0.65
 	if attack_kind=="charged":thickness=12.0;life=0.38
+	if attack_kind=="charged_quick":thickness=8.0;life=0.28;finisher=true
 	bursts.append({"kind":"sword_arc","attack":attack_kind,"origin":origin,"dir":direction,"life":life,"age":0.0,"radius":radius,"thickness":thickness,"reverse":reverse,"tilt":tilt,"heavy":heavy,"finisher":finisher})
 	queue_redraw()
 func emit_burst(kind:String,origin:Vector2,direction:int) -> void:

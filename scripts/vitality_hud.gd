@@ -7,24 +7,19 @@ func _ready():
 	mouse_filter=Control.MOUSE_FILTER_IGNORE
 func _process(_delta):
 	queue_redraw()
+func _draw_meter(track:Rect2,fraction:float,tint:Color)->void:
+	draw_rect(track.grow(0.5),Color("#171319db"))
+	var fill_width=roundf(track.size.x*clampf(fraction,0.0,1.0))
+	if fill_width>0:
+		draw_rect(Rect2(track.position,Vector2(fill_width,track.size.y)),tint)
 func _draw():
 	if not is_instance_valid(level) or not is_instance_valid(level.player):return
 	var player=level.player
 	var f=ThemeDB.fallback_font
-	draw_rect(Rect2(5,4,120,27),Color("#201b20e6"))
-	draw_rect(Rect2(5,4,120,27),Color("#9a7345"),false,1)
-	draw_string(f,Vector2(9,13),"VITALITY",HORIZONTAL_ALIGNMENT_LEFT,-1,7,ivory)
-	for i in 5:
-		var x=49+i*14
-		draw_rect(Rect2(x,8,12,7),Color("#38282b"))
-		draw_rect(Rect2(x,8,12,7),gold,false,1)
-		if i<player.hp:
-			draw_rect(Rect2(x+1,9,10,5),Color("#bb3c3c"))
-			draw_rect(Rect2(x+1,9,10,1),Color("#e77b61"))
-	draw_string(f,Vector2(9,24),"STAMINA",HORIZONTAL_ALIGNMENT_LEFT,-1,7,ivory)
-	draw_rect(Rect2(49,18,68,6),Color("#35292c"))
-	draw_rect(Rect2(49,18,68,6),gold,false,1)
-	draw_rect(Rect2(50,19,66*clampf(player.stamina/100.0,0,1),4),Color("#c8ad68"))
+	# Two unlabelled, continuous meters, with dark tracks for contrast
+	# against the brighter fortress sky and masonry.
+	_draw_meter(Rect2(7,8,110,4),float(player.hp)/float(player.MAX_HP),Color("#ca4744"))
+	_draw_meter(Rect2(7,16,110,3),player.stamina/100.0,Color("#d5b66c"))
 	var alive=0
 	for enemy in level.enemies:
 		if enemy.hp>0:alive+=1

@@ -1,4 +1,4 @@
-# Sacred Oath — The Fallen Fortress | Simplified attacks (v0.14.7)
+# Sacred Oath — The Fallen Fortress | Minimal health and stamina HUD (v0.14.8)
 
 An original 32-bit-inspired side-scrolling action prototype, not the final high-end Sacred Oath game.
 The playable knight is a fictional French secular crusader with an aged-white and crimson shield.
@@ -591,3 +591,12 @@ button cannot produce an extra standard attack. Guard, interruption,
 focus loss, cancelled touch and pause clear pending charges without firing.
 The boss retains 28 HP and poise; evade its power attacks using movement
 and jump rather than dodge. Timings and damage are initial tuning values.
+
+
+## v0.14.8 — Minimal health and stamina
+
+The top-left HUD now displays two continuous, unlabelled lines: red
+health above gold stamina. Both shrink proportionally as their values
+decrease, with a narrow dark track for contrast. The former framed
+panel, text labels and segmented health blocks are removed; sector and
+defender information remains unchanged.

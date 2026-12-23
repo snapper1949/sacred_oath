@@ -1,4 +1,4 @@
-# Sacred Oath — The Fallen Fortress | Mobile controls (v0.14.5)
+# Sacred Oath — The Fallen Fortress | Web playtest preparation (v0.14.6)
 
 An original 32-bit-inspired side-scrolling action prototype, not the final high-end Sacred Oath game.
 The playable knight is a fictional French secular crusader with an aged-white and crimson shield.
@@ -530,3 +530,42 @@ pause, reset and focus-loss behavior. This is source-level mobile input
 support, not an exported Android APK or iOS IPA. Physical devices,
 notch/safe-area variations, performance and platform export/signing
 still need actual device testing.
+
+## v0.14.6 — Browser/mobile playtest export
+
+The Web preset targets Godot 4.8's single-threaded WebAssembly export
+with its Compatibility renderer. It avoids requiring cross-origin
+isolation, which simplifies deployment on a static HTTPS host. The
+custom browser launch screen uses a user-initiated Play button, a
+loading indicator, an error/reload state, and a landscape reminder.
+The existing touch controls and the complete 25-defender campaign
+are unchanged. Both hero sprite manifests are explicitly included
+in the export; test scripts and raw source artwork are excluded.
+
+### Build and run locally
+
+Install Godot 4.8 and the matching export templates from the official
+Godot release. Then:
+
+```bash
+bash tools/build_web.sh
+python3 -m http.server 8080 --directory build/web
+```
+
+Open http://localhost:8080/ in a browser. Use landscape orientation
+on your phone. The Web export must be served by HTTP(S), not opened
+as a local HTML file. On desktop use the keyboard or controller.
+
+### GitHub Actions and Pages
+
+The **Sacred Oath — Web playtest** workflow creates a downloadable
+`sacred-oath-web` build artifact on each main-branch push and attempts
+to deploy it through GitHub Pages. The repository owner must configure
+Settings > Pages > Source to **GitHub Actions** before deployment.
+Once published, use the URL reported by the deployment job; the game
+does not require a separate native app installation.
+
+This is a browser playtest, not a signed iOS or Android application.
+Actual mobile Safari/Android hardware performance and audio behavior
+remain to be tested. The local export-pack check successfully loaded
+the title, campaign and touch controls from a 21 MB exported PCK.

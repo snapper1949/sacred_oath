@@ -1,0 +1,82 @@
+name: Sacred Oath — Web playtest
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sacred-oath-web-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GODOT_VERSION: "4.8"
+      GODOT_RELEASE: "4.8-stable"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot 4.8 and matching Web templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://github.com/godotengine/godot-builds/releases/download/${GODOT_RELEASE}"
+          editor="Godot_v${GODOT_RELEASE}_linux.x86_64.zip"
+          templates="Godot_v${GODOT_RELEASE}_export_templates.tpz"
+          tmp="${RUNNER_TEMP}/godot-download"
+          mkdir -p "$tmp"
+          cd "$tmp"
+          curl --fail --location --retry 3 "$base/$editor" --output "$editor"
+          curl --fail --location --retry 3 "$base/$templates" --output "$templates"
+          curl --fail --location --retry 3 "$base/SHA512-SUMS.txt" --output SHA512-SUMS.txt
+          grep -F "$editor" SHA512-SUMS.txt > selected-checksums
+          grep -F "$templates" SHA512-SUMS.txt >> selected-checksums
+          sha512sum -c selected-checksums
+          unzip -q "$editor"
+          chmod +x "Godot_v${GODOT_RELEASE}_linux.x86_64"
+          echo "GODOT_BIN=$tmp/Godot_v${GODOT_RELEASE}_linux.x86_64" >> "$GITHUB_ENV"
+          dest="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$dest"
+          unzip -j "$templates" 'templates/web_release.zip' 'templates/web_debug.zip' -d "$dest"
+      - name: Export browser game
+        run: bash tools/build_web.sh
+      - name: Verify generated entry point
+        run: |
+          test -s build/web/index.html
+          grep -q 'Sacred Oath' build/web/index.html
+          if grep -Fq '$GODOT_CONFIG' build/web/index.html; then
+            echo "Unresolved Godot configuration placeholder" >&2
+            exit 1
+          fi
+          du -h build/web/*
+      - name: Upload downloadable browser build
+        uses: actions/upload-artifact@v4
+        with:
+          name: sacred-oath-web
+          path: build/web/
+          include-hidden-files: true
+          if-no-files-found: error
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

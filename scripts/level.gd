@@ -29,7 +29,29 @@ var far_layer: TextureRect
 var mid_layer: TextureRect
 var masonry: Texture2D
 var area_label: Label
-var boss_label: Label
+var duel_started=false
+var banner_time=0.0
+var banner_title=""
+
+func _banner(title:String)->void:
+	banner_title=title
+	banner_time=1.25
+	status.visible=false
+
+func _commander_event(cue:String,origin:Vector2,facing:int)->void:
+	match cue:
+		"thrust","cleave":
+			combat_fx.emit_slash("heavy" if cue=="cleave" else "light2",origin+Vector2(0,-24),facing,54)
+			if cue=="cleave":
+				combat_fx.emit_burst("dust",origin+Vector2(38*facing,-1),facing)
+				_shake(1.25,0.10)
+		"rage","fall":
+			_banner("LAST STAND" if cue=="rage" else "COMMANDER FALLEN")
+			for side in [-1,1]:
+				combat_fx.emit_burst("guard_break" if cue=="rage" else "dust",origin+Vector2(0,-22 if cue=="rage" else -2),side)
+			_shake(2.4,0.18)
+			if cue=="fall":audio.cue("land",origin)
+
 var finished=false
 var particles_time=0.0
 var vitality_hud:Control
@@ -127,7 +149,6 @@ func _ready() -> void:
 	vitality_hud.size=Vector2(320,35)
 	hud.get_parent().add_child(vitality_hud)
 	status.position.y=34
-	boss_label=_label(hud.get_parent(),Vector2(90,142),10,Color("#ffd5aa"))
 	help.position.y=157
 	help.text="A/D move  SPACE jump  J quick  K heavy  L guard\nHold J/K to charge  W/S+J directional  ESC pause"
 	_update_parallax()
@@ -150,6 +171,8 @@ func reset() -> void:
 	# Previous cleared sections stay clear on checkpoint retry. R after victory restarts.
 	if finished:
 		checkpoint=0
+	duel_started=false
+	banner_time=0
 	finished=false
 	area_index=checkpoint
 	spawn_data=[]
@@ -176,6 +199,7 @@ func reset() -> void:
 		enemy.melee_clear=Callable(self,"_melee_clear")
 		enemy.encounter_active=Callable(self,"_encounter_active")
 		enemy.attack_permission=Callable(self,"_permit_attack")
+		if enemy.kind=="commander":enemy.commander_event.connect(_commander_event)
 		enemy.approach_filter=Callable(self,"_space_approach")
 	_status("Checkpoint — "+STAGE_NAMES[checkpoint] if checkpoint>0 else "The Fallen Fortress")
 
@@ -346,12 +370,16 @@ func _process(delta:float) -> void:
 	# Earlier defeated enemies remain in array during the current run.
 	hud.text="Sacred Oath   HP %d/5   GUARD %d%%   %d/%d" %[player.hp,int(player.stamina),TOTAL_DEFENDERS-alive_count,TOTAL_DEFENDERS]
 	area_label.text="01  /  "+STAGE_NAMES[area_index]
-	boss_label.text=""
+	banner_time=maxf(0,banner_time-delta)
+	status.visible=banner_time<=0 or player.hp<=0 or finished
 	var boss_active=false
 	for enemy in enemies:
 		if enemy.kind=="commander" and enemy.hp>0 and absf(enemy.position.x-player.position.x)<145:
-			boss_label.text="COMMANDER  %d/%d  %s" %[enemy.hp,enemy.max_hp,"ENRAGED" if enemy.is_enraged() else ""]
 			boss_active=player.hp>0 and not finished
+			if boss_active and not duel_started:
+				duel_started=true
+				enemy.salute_time=0.46
+				_banner("THE COMMANDER")
 	audio.set_boss_active(boss_active)
 	queue_redraw()
 

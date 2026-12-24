@@ -1,4 +1,4 @@
-# Sacred Oath — The Fallen Fortress | Encounter pacing and combat polish (v0.15.0)
+# Sacred Oath — The Fallen Fortress | The Commander (v0.15.1)
 
 An original 32-bit-inspired side-scrolling action prototype, not the final high-end Sacred Oath game.
 The playable knight is a fictional French secular crusader with an aged-white and crimson shield.
@@ -627,3 +627,15 @@ line (gold for normal attacks, red for commander power attacks). The
 commander's solo cadence, health, and poise are unchanged. Existing
 level geometry, gates, barrels, traps, ledges, controls, and vulnerability
 rules are preserved. Human difficulty balancing remains provisional.
+
+## v0.15.1 — The Commander
+
+The commander salutes on approach. Watch the raised sword for an overhead
+power strike and the low stance for a thrust. At 14 of 28 HP, Last Stand
+adds a 30-unit forward lunge marked by gold arrows at his feet. His facing
+locks during the windup. Jump clear or parry the thrust, then counter as
+he recovers. The salute, phase title, and kneeling collapse preserve player
+control. Continue past the fallen commander to the exit flag.
+
+Run `godot --headless --fixed-fps 60 --script tests/commander_smoke.gd`
+to check attack travel, phase cues, collapse, and checkpoint reset.

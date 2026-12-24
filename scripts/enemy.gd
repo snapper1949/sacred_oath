@@ -1,5 +1,10 @@
 extends Node2D
 
+signal commander_event(cue:String, origin:Vector2, facing:int)
+var lunging=false
+var recovery_length=0.0
+var salute_time=0.0
+
 signal arrow_requested(origin: Vector2, aim: Vector2)
 signal sound_event(cue: String, where: Vector2)
 var hitstop=0.0
@@ -74,8 +79,10 @@ func _begin_attack()->void:
 	swing_sent=false
 	power_attack=kind=="commander" and (attack_serial%2==0 or (is_enraged() and attack_serial%3==0))
 	if enhanced_combat and kind=="commander":
+		lunging=is_enraged() and not power_attack
 		attack_length=0.53 if is_enraged() else 0.63
 		if power_attack:attack_length+=0.12
+		if lunging:attack_length=0.61
 	windup=attack_length
 
 func finishable() -> bool:
@@ -155,7 +162,12 @@ func _process(delta:float) -> void:
 			position.x=_bounded(position.x+knockback_velocity*delta)
 			knockback_velocity=move_toward(knockback_velocity,0,440*delta)
 		death_elapsed+=delta
-		_show("hurt",mini(3,1+int(death_elapsed*7)))
+		if enhanced_combat and kind=="commander":
+			if death_elapsed-delta<0.76 and death_elapsed>=0.76:
+				commander_event.emit("fall",position,direction)
+			_show("hurt",0 if death_elapsed<0.14 else (1 if death_elapsed<0.30 else (2 if death_elapsed<0.76 else 3)))
+		else:
+			_show("hurt",mini(3,1+int(death_elapsed*7)))
 		return
 	if not is_instance_valid(target) or target.hp<=0:
 		_show("idle",_idle_frame())
@@ -185,15 +197,27 @@ func _process(delta:float) -> void:
 		_show("hurt",0 if reaction_age<0.12 else (2 if enhanced_combat and stagger<0.1 else 1))
 		return
 	if windup>0:
-		windup-=delta
+		var before=windup
+		windup=maxf(0,windup-delta)
 		if kind!="archer" and not swing_sent and windup<=(0.22 if kind=="commander" else 0.11):
 			swing_sent=true
 			sound_event.emit("heavy_swing" if kind=="commander" else "slash",position)
-		# A boss power swing closes a little distance late in its telegraph;
-		# the facing direction remains locked, so jumping or retreating is viable.
-		if enhanced_combat and kind=="commander" and power_attack and windup>0 and windup<0.17:
-			position.x=_bounded(position.x+direction*(85.0 if is_enraged() else 60.0)*delta)
-		_show("attack",1 if windup>attack_length*0.45 else 2)
+		if enhanced_combat and kind=="commander":
+			# Face locks on commitment. Integrate only the last part of the
+			# windup so the lunge travels the same distance at low frame rates.
+			var travel=30.0 if lunging else ((14.0 if is_enraged() else 10.0) if power_attack else 0.0)
+			var step=minf(before,0.17)-minf(windup,0.17)
+			if step>0:
+				position.x=_bounded(position.x+direction*travel*step/0.17)
+			var progress=1.0-windup/attack_length
+			_show("attack",2 if windup<=0 else (1 if power_attack and progress>0.15 else 0))
+			if windup>0:
+				sprite.position.x-=direction*roundf((5 if lunging else 3)*sin(progress*PI))
+				if lunging:sprite.position.y+=roundf(2*sin(progress*PI))
+			else:
+				commander_event.emit("cleave" if power_attack else "thrust",position,direction)
+		else:
+			_show("attack",1 if windup>attack_length*0.45 else 2)
 		if windup<=0:
 			hits+=1
 			if kind=="archer":
@@ -216,10 +240,15 @@ func _process(delta:float) -> void:
 			if enhanced_combat:
 				recovery=(0.21 if is_enraged() else 0.35) if kind=="commander" else (0.15 if kind=="swordsman" else 0.25)
 				cooldown=(0.25 if is_enraged() else 0.42) if kind=="commander" else (0.30 if kind=="swordsman" else (0.48 if kind=="shield" else 0.72))
+			recovery_length=recovery
 		return
 	if recovery>0:
 		recovery=maxf(0,recovery-delta)
-		_show("attack",3)
+		if enhanced_combat and kind=="commander" and recovery>recovery_length*0.52:
+			_show("attack",2)
+			sprite.position.x+=direction*roundf(4*recovery/recovery_length)
+		else:
+			_show("attack",3)
 		return
 	var dx: float=target.position.x-position.x
 	var dy: float=target.position.y-position.y
@@ -230,7 +259,14 @@ func _process(delta:float) -> void:
 		if absf(dx)<(178 if enhanced_combat else 135) and absf(dy)<75 and cooldown<=0:
 			_request_attack()
 	elif absf(dx)<(230 if enhanced_combat and kind=="commander" else (174 if enhanced_combat else (160 if kind=="commander" else 112))) and absf(dy)<30:
-		if absf(dx)>(38 if kind=="commander" else 28):
+		# Odd attacks that are not multiples of three become long thrusts.
+		var ready_lunge=is_enraged() and (attack_serial+1)%2!=0 and (attack_serial+1)%3!=0
+		if salute_time>0 and absf(dx)>75:
+			salute_time=maxf(0,salute_time-delta)
+			_show("attack",1)
+			return
+		salute_time=0
+		if absf(dx)>(68 if ready_lunge else (38 if kind=="commander" else 28)):
 			var next=_bounded(position.x+direction*((76 if is_enraged() else 58) if enhanced_combat and kind=="commander" else ((47 if shielded else 79) if enhanced_combat else (36 if kind=="commander" else (28 if shielded else 47))))*delta)
 			if approach_filter.is_valid():next=approach_filter.call(self,next)
 			moving=absf(next-position.x)>0.01
@@ -264,7 +300,10 @@ func strike(attack_kind:String,damage:int) -> bool:
 			reaction_strength=2.5
 			reaction_age=0
 		return false
+	var was_enraged=is_enraged()
 	hp=maxi(0,hp-damage)
+	if hp>0 and is_enraged() and not was_enraged:
+		commander_event.emit("rage",position,direction)
 	if hp==0:
 		defeat_flash_remaining=DEFEAT_FLASH_DURATION
 		_update_defeat_flash(0.0)
@@ -298,6 +337,10 @@ func _draw() -> void:
 	if windup>0:
 		# A compact timing line fills toward the impact frame; red indicates
 		# the commander's guard-breaking power swing.
+		if lunging:
+			for i in range(3):
+				var x=direction*(20+i*10)
+				draw_polyline(PackedVector2Array([Vector2(x,-6),Vector2(x+direction*4,-3),Vector2(x,0)]),Color("#ffd36d"),1.5)
 		var progress=clampf(1.0-windup/maxf(0.01,attack_length),0.0,1.0)
 		var warning=Color("#ff744d") if power_attack else Color("#ffd36d")
 		draw_rect(Rect2(-12,bar_y-4,24,2),Color("#35282b"))

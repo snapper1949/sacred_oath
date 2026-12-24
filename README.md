@@ -1,4 +1,4 @@
-# Sacred Oath — The Fallen Fortress | Combat audio synchronization and flashes (v0.14.9)
+# Sacred Oath — The Fallen Fortress | Encounter pacing and combat polish (v0.15.0)
 
 An original 32-bit-inspired side-scrolling action prototype, not the final high-end Sacred Oath game.
 The playable knight is a fictional French secular crusader with an aged-white and crimson shield.
@@ -613,3 +613,17 @@ device and Bluetooth audio output latency may vary.
 The knight flashes white once on reaching either charge threshold and
 fades over 180 ms. Defeated enemies flash red for 220 ms even during
 hitstop; effects apply only to the sprite alpha mask, not the screen.
+
+## v0.15.0 — Encounter pacing
+
+Defenders now coordinate within their own fortress sector. Sectors 1–2
+allow one active attack windup at a time; later sectors can combine two
+distinct attack lanes (ranged or opposite melee flanks), with staggered
+contact timing. Ground defenders maintain a minimum approach gap and do
+not chase through one another; attacks, knockback, and the knight can
+still cross those spaces. Defenders in the next sector idle until the
+knight reaches their sector. Attack telegraphs include a small timing
+line (gold for normal attacks, red for commander power attacks). The
+commander's solo cadence, health, and poise are unchanged. Existing
+level geometry, gates, barrels, traps, ledges, controls, and vulnerability
+rules are preserved. Human difficulty balancing remains provisional.

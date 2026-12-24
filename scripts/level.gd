@@ -33,6 +33,54 @@ var boss_label: Label
 var finished=false
 var particles_time=0.0
 var vitality_hud:Control
+# Encounter reservations are local to a sector, not across the whole level.
+# They are rebuilt on every checkpoint retry; no stale holders survive death.
+const DEFENDER_GAP=22.0
+const EARLY_ATTACK_GAP=0.28
+const LATE_ATTACK_GAP=0.17
+const MIN_CONTACT_GAP=0.18
+var sector_rosters:Dictionary={}
+var next_attack_at:Dictionary={}
+
+func _sector_at(x:float)->int:
+	return clampi(int(x/720.0),0,ENCOUNTERS.size()-1)
+
+func _encounter_active(enemy:Node2D)->bool:
+	return is_instance_valid(player) and player.hp>0 and _sector_at(enemy.home_x)==_sector_at(player.position.x)
+
+func _permit_attack(enemy:Node2D)->bool:
+	if not _encounter_active(enemy):return false
+	# The commander is a dedicated duel and retains its full cadence.
+	if enemy.kind=="commander":return true
+	var section=_sector_at(enemy.home_x)
+	if particles_time<float(next_attack_at.get(section,0.0)):return false
+	var active_count=0
+	var lane=signf(enemy.position.x-player.position.x)
+	for other in sector_rosters.get(section,[]):
+		if other==enemy or other.hp<=0 or other.windup<=0:continue
+		active_count+=1
+		# Early sectors introduce attacks one at a time. Later sectors permit
+		# a second threat (ranged or opposite flank), but not simultaneous hits.
+		if section<2:return false
+		if enemy.kind==other.kind and enemy.kind=="archer":return false
+		if enemy.kind!="archer" and other.kind!="archer" and lane==signf(other.position.x-player.position.x):return false
+		if absf(other.windup-enemy.attack_length)<MIN_CONTACT_GAP:return false
+	if active_count>=2:return false
+	next_attack_at[section]=particles_time+(EARLY_ATTACK_GAP if section<2 else LATE_ATTACK_GAP)
+	return true
+
+func _space_approach(enemy:Node2D,next:float)->float:
+	# Prevent ground defenders from stacking on top of each other without
+	# restricting the existing hit recoil or the knight's own movement.
+	if enemy.kind=="archer" or enemy.kind=="commander":return next
+	var start:float=enemy.position.x
+	for other in sector_rosters.get(_sector_at(enemy.home_x),[]):
+		if other==enemy or other.hp<=0 or absf(other.position.y-enemy.position.y)>12:continue
+		var distance:float=other.position.x-start
+		if distance>0 and next>start:next=minf(next,maxf(start,other.position.x-DEFENDER_GAP))
+		elif distance<0 and next<start:next=maxf(next,minf(start,other.position.x+DEFENDER_GAP))
+	return next
+
 
 func _ready() -> void:
 	hd_visuals=true
@@ -115,13 +163,20 @@ func reset() -> void:
 	_sync_gates()
 	_reset_props()
 	_reset_hazards()
+	sector_rosters.clear()
+	next_attack_at.clear()
 	for enemy in enemies:
 		# Pursuit and recoil stay inside each encounter.
-		var sector=clampi(int(enemy.home_x/720.0),0,ENCOUNTERS.size()-1)
+		var sector=_sector_at(enemy.home_x)
+		if not sector_rosters.has(sector):sector_rosters[sector]=[]
+		sector_rosters[sector].append(enemy)
 		enemy.platform_left=maxf(enemy.platform_left,sector*720+12)
 		enemy.platform_right=minf(enemy.platform_right,(sector+1)*720-32)
 		enemy.obstacle_filter=Callable(self,"_limit_enemy_motion")
 		enemy.melee_clear=Callable(self,"_melee_clear")
+		enemy.encounter_active=Callable(self,"_encounter_active")
+		enemy.attack_permission=Callable(self,"_permit_attack")
+		enemy.approach_filter=Callable(self,"_space_approach")
 	_status("Checkpoint — "+STAGE_NAMES[checkpoint] if checkpoint>0 else "The Fallen Fortress")
 
 func _reset_hazards()->void:

@@ -40,6 +40,14 @@ var platform_left=-INF
 var platform_right=INF
 var obstacle_filter:Callable
 var melee_clear:Callable
+var encounter_active:Callable
+var attack_permission:Callable
+var approach_filter:Callable
+
+func _request_attack()->void:
+	if not attack_permission.is_valid() or attack_permission.call(self):
+		_begin_attack()
+
 
 func _bounded(x:float) -> float:
 	var limited=clampf(x,maxf(home_x-patrol_radius,platform_left),minf(home_x+patrol_radius,platform_right))
@@ -152,6 +160,14 @@ func _process(delta:float) -> void:
 	if not is_instance_valid(target) or target.hp<=0:
 		_show("idle",_idle_frame())
 		return
+	if encounter_active.is_valid() and not encounter_active.call(self):
+		# Guards behind unopened gates remain visible and idle but cannot
+		# begin or continue threats into the previous sector.
+		windup=0.0
+		recovery=0.0
+		moving=false
+		_show("idle",_idle_frame())
+		return
 	if absf(knockback_velocity)>0.1:
 		position.x=_bounded(position.x+knockback_velocity*delta)
 		knockback_velocity=move_toward(knockback_velocity,0,(440 if enhanced_combat else 350)*delta)
@@ -212,14 +228,15 @@ func _process(delta:float) -> void:
 	moving=false
 	if kind=="archer":
 		if absf(dx)<(178 if enhanced_combat else 135) and absf(dy)<75 and cooldown<=0:
-			_begin_attack()
+			_request_attack()
 	elif absf(dx)<(230 if enhanced_combat and kind=="commander" else (174 if enhanced_combat else (160 if kind=="commander" else 112))) and absf(dy)<30:
 		if absf(dx)>(38 if kind=="commander" else 28):
 			var next=_bounded(position.x+direction*((76 if is_enraged() else 58) if enhanced_combat and kind=="commander" else ((47 if shielded else 79) if enhanced_combat else (36 if kind=="commander" else (28 if shielded else 47))))*delta)
+			if approach_filter.is_valid():next=approach_filter.call(self,next)
 			moving=absf(next-position.x)>0.01
 			position.x=next
 		elif cooldown<=0:
-			_begin_attack()
+			_request_attack()
 	if windup>0:
 		_show("attack",0)
 	else:
@@ -279,4 +296,10 @@ func _draw() -> void:
 	draw_rect(Rect2(-11,bar_y+1,22.0*hp/max_hp,1),Color("#E96B45") if is_enraged() else Color("#BF5145"))
 	if kind=="commander" and interrupt_lockout>0:draw_rect(Rect2(-12,bar_y,24,3),Color("#E3B36E"),false,0.5)
 	if windup>0:
-		draw_string(ThemeDB.fallback_font,Vector2(-4 if power_attack else -2,bar_y-4),"!!" if power_attack else "!",HORIZONTAL_ALIGNMENT_LEFT,-1,10,Color("#FF8651") if power_attack else Color("#FFD36D"))
+		# A compact timing line fills toward the impact frame; red indicates
+		# the commander's guard-breaking power swing.
+		var progress=clampf(1.0-windup/maxf(0.01,attack_length),0.0,1.0)
+		var warning=Color("#ff744d") if power_attack else Color("#ffd36d")
+		draw_rect(Rect2(-12,bar_y-4,24,2),Color("#35282b"))
+		draw_rect(Rect2(-12,bar_y-4,24*progress,2),warning)
+		draw_string(ThemeDB.fallback_font,Vector2(-4 if power_attack else -2,bar_y-6),"!!" if power_attack else "!",HORIZONTAL_ALIGNMENT_LEFT,-1,10,warning)
